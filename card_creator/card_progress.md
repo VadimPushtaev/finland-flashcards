@@ -739,6 +739,11 @@ Create cards based on the scraped website materials, organized by topic/category
 
 ## Tools and Workflow
 
+### Homebrew Chapter 12 practice — 2026-12-01
+
+Raised the Chapter 12 CORE minimum from 45 to 47. Practice now includes 50 cards
+across 18 of 20 sections. The other 53 cards are EXTENDED.
+
 ### Homebrew study priorities — 2026-11-21
 
 Applied the reviewed Chapter 12 conservative proposal: all 603 sentences in

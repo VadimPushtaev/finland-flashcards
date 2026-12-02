@@ -45,8 +45,8 @@ poetry run python card_creator/homebrew/score_sentences.py hb-c01 > /tmp/hb-c01-
 
 Use the explicit policy in `data/homebrew/study-priorities.yaml`: CORE starts
 at the chapter cutoff, EXTENDED starts at 41 below CORE, SUPPORTING is 40, and
-SKIP is below 40. Chapter cutoffs are 41 for 1-4, 45 for 5 and 12, 50 for 6 and
-8-10, and 60 for 7 and 11. The weighted formula is unchanged. Never recalibrate
+SKIP is below 40. Chapter cutoffs are 41 for 1-4, 45 for 5, 47 for 12,
+50 for 6 and 8-10, and 60 for 7 and 11. The weighted formula is unchanged. Never recalibrate
 cutoffs or expand assessment scope to fit percentages; change policy only on
 explicit user instruction. CORE denotes the essential study set, EXTENDED
 optional material. The web app currently exposes CORE only.

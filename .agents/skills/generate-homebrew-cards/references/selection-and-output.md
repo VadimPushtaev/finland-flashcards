@@ -22,7 +22,8 @@ The explicit user policy is `data/homebrew/study-priorities.yaml`:
 | Chapters | CORE minimum |
 | --- | ---: |
 | 1-4 | 41 |
-| 5, 12 | 45 |
+| 5 | 45 |
+| 12 | 47 |
 | 6, 8-10 | 50 |
 | 7, 11 | 60 |
 

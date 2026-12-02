@@ -49,7 +49,7 @@ class PracticeTests(unittest.TestCase):
         self.assertEqual(self.client.get('/api/practice/settings').json()['desired_retention'], 0.9)
 
     def test_only_core_cards_are_available_and_extended_history_is_preserved(self):
-        counts = (44, 57, 112, 75, 59, 45, 49, 40, 39, 43, 42, 72)
+        counts = (44, 57, 112, 75, 59, 45, 49, 40, 39, 43, 42, 50)
         overview = self.client.get('/api/practice/overview').json()['chapters']
         self.assertEqual([c['total'] for c in overview], list(counts))
         for number, count in enumerate(counts, 1):
@@ -72,10 +72,10 @@ class PracticeTests(unittest.TestCase):
         with database() as db:
             before = [tuple(r) for r in db.execute('SELECT * FROM practice_cards ORDER BY card_id')]
         chapter = self.client.get('/api/practice/overview').json()['chapters'][11]
-        self.assertEqual((chapter['total'], chapter['new'], chapter['due']), (72, 72, 0))
+        self.assertEqual((chapter['total'], chapter['new'], chapter['due']), (50, 50, 0))
         for endpoint in ('queue', 'cards'):
             cards = self.client.get('/api/practice/chapters/hb-c12/' + endpoint).json()['cards']
-            self.assertEqual(len(cards), 72)
+            self.assertEqual(len(cards), 50)
             self.assertTrue(all(c['study_priority'] == 'CORE' for c in cards))
         extra = self.client.post('/api/practice/chapters/hb-c12/extra', headers=HEADERS,
                                  json={'threshold': 0.99, 'excluded_ids': []}).json()

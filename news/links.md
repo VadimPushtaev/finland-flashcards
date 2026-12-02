@@ -13,6 +13,70 @@ Simple link list with minimal descriptions. Update this as new official pages an
 
 ## Official (Finnish Immigration Service / Migri)
 
+### Finnish citizenship-test pages (discovered 2026-12-02)
+
+- Finnish citizenship-test topic index: https://migri.fi/kansalaisuuskoe
+- Ihmiset (Finnish citizenship-test topic, placeholder text): https://migri.fi/kansalaisuuskoe-ihmiset
+- Kulttuuri (Finnish citizenship-test topic, placeholder text): https://migri.fi/kulttuuri
+- Arki (Finnish citizenship-test topic, placeholder text): https://migri.fi/arki
+- Työ (Finnish citizenship-test topic, placeholder text): https://migri.fi/kansalaisuuskoe-tyo
+- Maahanmuuttaneen työllistäminen (Finnish citizenship-test topic, placeholder text): https://migri.fi/maahanmuuttaneen-tyollistaminen
+- Työkulttuurista (Finnish citizenship-test topic, placeholder text): https://migri.fi/tyokulttuurista
+- Miten hakea töitä Suomessa? (Finnish citizenship-test topic, placeholder text): https://migri.fi/miten-hakea-toita-suomessa-
+- Töissä Suomessa (working in Finland), Finnish employment lesson: https://migri.fi/toissa-suomessa
+- Lait ja säännöt työssä (Finnish citizenship-test topic, placeholder text): https://migri.fi/lait-ja-saannot-tyossa
+- Työsuojelu (Finnish citizenship-test topic, placeholder text): https://migri.fi/tyosuojelu
+- Ongelmia työssä (Finnish citizenship-test topic, placeholder text): https://migri.fi/ongelmia-tyossa
+- Työttömyys (Finnish citizenship-test topic, placeholder text): https://migri.fi/tyottomyys
+- Eläkkeelle jääminen (Finnish citizenship-test topic, placeholder text): https://migri.fi/elakkeelle-jaaminen
+- Opiskelu ja koulutus (Finnish citizenship-test topic, placeholder text): https://migri.fi/opiskelu-ja-koulutus
+- Perhe (Finnish citizenship-test topic, placeholder text): https://migri.fi/perhe1
+- Terveys (Finnish citizenship-test topic, placeholder text): https://migri.fi/terveys
+- Yhteiskunta ja vaikuttaminen (Finnish citizenship-test topic, placeholder text): https://migri.fi/yhteiskunta-ja-vaikuttaminen
+- Lait ja oikeus (Finnish citizenship-test topic, placeholder text): https://migri.fi/lait-ja-oikeus
+- Suomen historiaa (Finnish citizenship-test topic, placeholder text): https://migri.fi/suomen-historiaa
+
+### Current Migri guidance and news listings (discovered 2026-12-02)
+
+- Citizenship information, 2027 reform guidance and expanded test FAQ (FI): https://migri.fi/tietoa-suomen-kansalaisuudesta
+- Citizenship information, 2027 reform guidance and expanded test FAQ (SV): https://migri.fi/sv/information-om-finskt-medborgarskap
+- Citizenship information, 2027 reform guidance and expanded test FAQ (EN): https://migri.fi/en/information-on-finnish-citizenship
+- Migri bulletin on the website reorganisation starting 2026-12-01 (FI): https://migri.fi/-/maahanmuuttoviraston-verkkosivut-uudistuvat-1.12.-alkaen
+- Migri bulletin on the website reorganisation starting 2026-12-01 (SV): https://migri.fi/sv/-/migrationsverkets-webbplats-fornyas-fran-och-med-den-1-december
+- Migri bulletin on the website reorganisation starting 2026-12-01 (EN): https://migri.fi/en/-/finnish-immigration-service-website-will-be-updated-as-of-1-december
+- Migri bulletin on the website reorganisation starting 2026-12-01 (Ukrainian): https://migri.fi/uk/-/sajt-migracijnoi-sluzbi-onovluet-sa-z-1-grudna
+- Press releases (FI): https://migri.fi/tietoa-meista/mediatiedotteet
+- Customer bulletins (FI): https://migri.fi/tietoa-meista/asiakastiedotteet
+- Press releases (SV): https://migri.fi/sv/om-oss/pressmeddelanden
+- Customer bulletins (SV): https://migri.fi/sv/om-oss/kundmeddelanden
+- Press releases (EN): https://migri.fi/en/about-us/press-releases
+- Customer bulletins (EN): https://migri.fi/en/about-us/customer-bulletins
+- Current topics (FI): https://migri.fi/tietoa-meista/ajankohtaista
+- Current topics (SV): https://migri.fi/sv/om-oss/aktuellt
+- Current topics (EN): https://migri.fi/en/about-us/current-topics
+- Partners and stakeholders (EN): https://migri.fi/en/partners
+- Citizenship information bank (FI): https://migri.fi/tietoa-meista/tietopankki/kansalaisuus
+- Citizenship information bank (SV): https://migri.fi/sv/om-oss/informationsbank/medborgarskap
+- Citizenship information bank (EN): https://migri.fi/en/about-us/information-bank/citizenship
+
+### Migri reports and publication records (discovered 2026-12-02)
+
+- Immigration situation reports (FI index): https://migri.fi/tietoa-meista/maahanmuuton-tilannekuva-suomessa
+- Immigration situation reports (EN index): https://migri.fi/en/about-us/immigration-situation-in-finland
+- Immigration situation reports (SV index): https://migri.fi/sv/om-oss/invandringssituationen-i-finland
+- Immigration situation reports (FI, redirect): https://migri.fi/maahanmuuton-tilannekuva-suomessa
+- Maahanmuutto Suomeen 3/2026 (FI), p. 35 on the citizenship reform: https://migri.fi/documents/255943281/279489946/Maahanmuutto%20Suomeen_3_2026.pdf/fb50777e-0dc1-4ed7-72ff-f1e9b91915c0?t=1795614781157
+Maahanmuutto Suomeen 2/2026 (FI, new address for the archived PDF): https://migri.fi/documents/255943281/279489946/Maahanmuutto_Suomeen_2_2026.pdf/c5c024c0-95d7-518d-c158-54d7e0fe3a4e?t=1795020537319
+Maahanmuutto Suomeen 2/2023 (FI, new address for the archived PDF): https://migri.fi/documents/255943281/279489946/Maahanmuutto_Suomeen_2_2023.pdf/7dea5df3-36b9-2143-660e-ade7717292c2?t=1795020533281
+Maahanmuutto Suomeen 1/2024 (FI, new address for the archived PDF): https://migri.fi/documents/255943281/279489946/Maahanmuutto_Suomeen_1_2024.pdf/12971caa-7142-90cb-0ba5-202e329ee35c?t=1795020533873
+- Migri immigration statistics 2025 press release (FI, new address): https://migri.fi/-/maahanmuuton-tilastot-2025-maahanmuutto-suomeen-laskussa
+Migri performance plan 2025 and operating and financial plan 2026–2029 (FI, new address for the archived PDF): https://migri.fi/documents/255943281/277564524/Maahanmuuttoviraston_TS_vuodelle_2025_sekä_TTS_kaudelle_2026_2029.pdf/c16441ef-7b54-0a28-9e57-9082c63a2a53?t=1793357597453
+Migri financial statements 2023 (FI, new address for the archived PDF): https://migri.fi/documents/255943281/277564316/Maahanmuuttoviraston%20tilinpäätös%202023.pdf/5d5448dd-1d5a-1eeb-cc86-0b5c25016bcf?t=1793357298843
+
+### Earlier Migri checklist
+
+The former standalone reform and test FAQ pages returned HTTP 404 on 2026-12-02. The current citizenship information pages above include both sections in FI, SV and EN. The old SV and EN instructions links now redirect to temporary-protection guidance.
+
 - Finnish citizenship landing page (FI): https://migri.fi/suomen-kansalaisuus
 - Finnish citizenship landing page (SV): https://migri.fi/sv/finskt-medborgarskap
 - Finnish citizenship landing page (EN): https://migri.fi/en/finnish-citizenship
@@ -57,6 +121,12 @@ Simple link list with minimal descriptions. Update this as new official pages an
 - Processing fees and payment methods (SV): https://migri.fi/sv/behandlingsavgifter-och-betalningssatt
 - Processing fees and payment methods (EN): https://migri.fi/en/processing-fees-and-payment-methods
 - Citizenship Act amendments 2027 guidance (SV, alternate route to the existing guidance): https://migri.fi/sv/andringar-i-medborgarskapslagen-samhallskunskapsvillkoret-och-inforande-av-medborgarskapsprovet
+
+- Alternate Migri route to the FI reform guidance (redirect): https://migri.fi/kansalaisuuslakiin-tuleva-muutos-yhteiskuntatietoa-koskeva-edellytys-ja-kansalaisuuskokeen-kayttoonotto
+- Alternate Migri route to the EN reform guidance (redirect): https://migri.fi/amendments-to-the-citizenship-act-2027
+- Alternate Migri route to the FI citizenship FAQ (redirect): https://migri.fi/fi/ukk-suomen-kansalaisuus
+- Alternate Migri route to the EN citizenship FAQ (redirect): https://migri.fi/faq-finnish-citizenship
+- Alternate Migri route to the EN citizenship FAQ (redirect): https://migri.fi/en/frequently-asked-questions4
 
 ## Official (University of Helsinki)
 
@@ -555,3 +625,32 @@ These February 2026 publications are historical preparation records, not new tes
 - Migri's announcement of the 2025 EMN Finland report (FI, 2026-05-29): https://migri.fi/-/euroopan-muuttoliikeverkoston-vuosiraportti-2025-maahanmuutto-suomeen-laski-kansalaisuuden-saaneita-ennatysmaara
 - Migri's announcement of the 2025 EMN Finland report (SV, 2026-05-29): https://migri.fi/sv/-/europeiska-migrationsnatverkets-arliga-rapport-2025-invandringen-till-finland-minskade-fler-personer-an-nagonsin-blev-finska-medborgare
 - Migri's announcement of the 2025 EMN Finland report (EN, 2026-05-29): https://migri.fi/en/-/the-european-migration-network-s-annual-report-2025-immigration-to-finland-declined-citizenship-granted-to-a-record-number-of-applicants
+
+## Historical government planning and reports (discovered 2026-11-29)
+
+- Revised legislative programme for 2023–2027 (FI, 2025-07-03), publication record: https://julkaisut.valtioneuvosto.fi/items/e69a5ed9-598a-4e98-a198-470936053909
+- Revised legislative programme for 2023–2027 (FI, 2025-07-03), p. 67 lists the autumn 2025 target for the Phase 3 proposal: https://julkaisut.valtioneuvosto.fi/server/api/core/bitstreams/fb8ba62f-1785-4b89-b1b3-0ac089f24749/content
+- Revised legislative programme for 2023–2027 (FI, 2025-07-03), publisher download: https://julkaisut.valtioneuvosto.fi/bitstreams/fb8ba62f-1785-4b89-b1b3-0ac089f24749/download
+- Education and Culture Ministry working-group report on adult migrants’ language requirements (FI, 2026-02-05), publication record: https://julkaisut.valtioneuvosto.fi/items/b5f4e451-213f-47b8-a04a-3e293314a241
+- Education and Culture Ministry working-group report on adult migrants’ language requirements (FI, 2026-02-05), p. 9 describes the proposed Finnish- or Swedish-language citizenship test: https://julkaisut.valtioneuvosto.fi/server/api/core/bitstreams/5af4152e-56eb-4569-a068-92d7ca23facd/content
+- Education and Culture Ministry working-group report on adult migrants’ language requirements (FI, 2026-02-05), publisher download: https://julkaisut.valtioneuvosto.fi/bitstreams/5af4152e-56eb-4569-a068-92d7ca23facd/download
+- Education and Culture Ministry working-group report on adult migrants’ language requirements (FI, 2026-02-05), persistent identifier: https://urn.fi/URN:ISBN:978-952-415-005-7
+- Education and Culture Ministry working-group report on adult migrants’ language requirements (SV, 2026-04-24), publication record: https://julkaisut.valtioneuvosto.fi/items/b4508451-eede-434c-9e20-77e5590cad5c
+- Education and Culture Ministry working-group report on adult migrants’ language requirements (SV, 2026-04-24), p. 9 describes the proposed Finnish- or Swedish-language citizenship test: https://julkaisut.valtioneuvosto.fi/server/api/core/bitstreams/f80a6a38-bc8c-42e1-826d-e9011197fd34/content
+- Education and Culture Ministry working-group report on adult migrants’ language requirements (SV, 2026-04-24), publisher download: https://julkaisut.valtioneuvosto.fi/bitstreams/f80a6a38-bc8c-42e1-826d-e9011197fd34/download
+- Education and Culture Ministry working-group report on adult migrants’ language requirements (SV, 2026-04-24), persistent identifier: https://urn.fi/URN:ISBN:978-952-415-142-9
+- Government annual report for 2025 (FI, 2026-05-07), publication record: https://julkaisut.valtioneuvosto.fi/items/206f7d26-b38e-4d98-b291-b38283443122
+- Government annual report for 2025 (FI, 2026-05-07), p. 90 records continued preparation of the citizenship test: https://julkaisut.valtioneuvosto.fi/server/api/core/bitstreams/4aa219bc-6c89-4e84-8fd1-d8093797ddd9/content
+- Government annual report for 2025 (FI, 2026-05-07), publisher download: https://julkaisut.valtioneuvosto.fi/bitstreams/4aa219bc-6c89-4e84-8fd1-d8093797ddd9/download
+- Government annual report for 2025 (FI, 2026-05-07), persistent identifier: https://urn.fi/URN:ISBN:978-952-383-461-3
+- Government annual report for 2025 (SV, 2026-05-07), publication record: https://julkaisut.valtioneuvosto.fi/items/10539851-7e12-4153-bbeb-2f47387df88d
+- Government annual report for 2025 (SV, 2026-05-07), p. 94 records continued preparation of the citizenship test: https://julkaisut.valtioneuvosto.fi/server/api/core/bitstreams/c5e871bd-eeb9-477f-992e-25599c689496/content
+- Government annual report for 2025 (SV, 2026-05-07), publisher download: https://julkaisut.valtioneuvosto.fi/bitstreams/c5e871bd-eeb9-477f-992e-25599c689496/download
+- Government annual report for 2025 (SV, 2026-05-07), persistent identifier: https://urn.fi/URN:ISBN:978-952-383-175-9
+- Government legislative plan dated 2025-02-11 (FI), p. 32 gives the provisional week for submitting the proposal: https://valtioneuvosto.fi/documents/194055633/200124281/Hallituksen%20lainsäädäntösuunnitelma%20kevätistuntokausi%20ja%20alustava%20syysistuntokausi%202025%2012_02_25.pdf/08b1b9d5-19fc-68ab-1107-7af7870a5a86/Hallituksen%20lainsäädäntösuunnitelma%20kevätistuntokausi%20ja%20alustava%20syysistuntokausi%202025%2012_02_25.pdf?t=1739532206155
+- Revised legislative programme approved in June 2025 (FI), p. 132 lists the autumn 2025 target for Phase 3: https://valtioneuvosto.fi/documents/194055633/200124281/Hyväksytty%20lainsäädäntöohjelma%2019.6.2025.pdf/b2d9d8d4-dd89-a513-5e57-65fa902ec316?t=1750765405723
+- Annual report as submitted to Parliament (FI, identical to the archived publication): https://valtioneuvosto.fi/delegate/file/229645
+- Annual report as submitted to Parliament (SV, identical to the archived publication): https://valtioneuvosto.fi/delegate/file/229644
+- Government announcement linking the 2025 legislative plans (FI, 2025-06-24): https://valtioneuvosto.fi/-/hallitus-hyvaksyi-tarkistetun-lainsaadantoohjelman-vaalikaudelle
+- Government announcement linking the 2025 legislative plans (SV, 2025-06-24): https://valtioneuvosto.fi/sv/-/regeringen-godkande-ett-reviderat-lagstiftningsprogram-for-valperioden
+- Government decision submitting its 2025 annual report to Parliament (FI, 2026-05-07): https://valtioneuvosto.fi/paatokset/paatos?decisionId=6228

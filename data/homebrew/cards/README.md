@@ -10,7 +10,7 @@ for a completely different question.
 
 ## Study priorities
 
-The web app exposes **CORE only: 677 cards**. Another **357 EXTENDED cards**
+The web app exposes **CORE only: 655 cards**. Another **379 EXTENDED cards**
 remain in these YAML files for future optional study; there is currently no
 app control to include them. Their IDs, wording, translations and any saved
 FSRS history are preserved. Normal queues, counts and extra practice all use
@@ -34,7 +34,7 @@ cutoffs in `../study-priorities.yaml` determine the study priority:
 | 9 | 50 | 39 | 73 |
 | 10 | 50 | 43 | 43 |
 | 11 | 60 | 42 | 86 |
-| 12 | 45 | 72 | 31 |
+| 12 | 47 | 50 | 53 |
 
 Chapter 12 uses the conservative 2026-11-21 reassessment. Sentence selection has
 four tiers: CORE at the chapter's cutoff, EXTENDED from 41 up to that cutoff,
@@ -48,7 +48,7 @@ After an authorized assessment or threshold update, run
 root. It verifies exact card-to-source hashes before changing only the priority
 fields. `make check-homebrew` checks these fields against current assessments
 and cutoffs. Historical source sidecars and generation reports retain their
-original scores and priorities; the new application audit is
+original scores and priorities; the November 21 application audit is
 `card_creator/homebrew/reviews/hb-c01-c12-2026-11-21-study-priorities.json`.
 
 ## Export workflow

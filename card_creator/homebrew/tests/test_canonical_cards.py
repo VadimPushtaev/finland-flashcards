@@ -11,8 +11,8 @@ class CanonicalCardTests(unittest.TestCase):
     def test_study_priorities_match_primary_assessments_and_user_cutoffs(self):
         report, updates = priority_plan(ROOT)
         self.assertEqual([c['CORE'] for c in report['chapters'].values()],
-                         [44, 57, 112, 75, 59, 45, 49, 40, 39, 43, 42, 72])
-        self.assertEqual(sum(c['EXTENDED'] for c in report['chapters'].values()), 357)
+                         [44, 57, 112, 75, 59, 45, 49, 40, 39, 43, 42, 50])
+        self.assertEqual(sum(c['EXTENDED'] for c in report['chapters'].values()), 379)
         for path, expected in updates.items():
             self.assertEqual(path.read_text(encoding='utf-8'), expected, path.name)
 

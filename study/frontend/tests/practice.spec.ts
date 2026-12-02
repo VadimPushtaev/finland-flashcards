@@ -7,15 +7,15 @@ test('practice keeps the reduced card set without exposing internal tiers', asyn
   const chapters = page.locator('.practice-chapter');
   await expect(chapters).toHaveCount(12);
   await expect(chapters.nth(4)).toContainText('59 kort att öva');
-  await expect(chapters.nth(11)).toContainText('72 kort att öva');
+  await expect(chapters.nth(11)).toContainText('50 kort att öva');
   await expect(page.getByText(/CORE|EXTENDED|SUPPORTING|SKIP|valfria kort/)).toHaveCount(0);
   await chapters.nth(11).click();
   const response = page.waitForResponse('/api/practice/chapters/hb-c12/queue');
   await page.getByRole('button', { name: 'Starta övningen' }).click();
   const data = await (await response).json();
-  expect(data.cards).toHaveLength(72);
+  expect(data.cards).toHaveLength(50);
   expect(data.cards.every((card: { study_priority: string }) => card.study_priority === 'CORE')).toBe(true);
-  await expect(page.getByRole('progressbar', { name: 'Kort i kapitlet' })).toHaveAttribute('aria-valuemax', '72');
+  await expect(page.getByRole('progressbar', { name: 'Kort i kapitlet' })).toHaveAttribute('aria-valuemax', '50');
 });
 
 test('practice keyboard shortcuts choose answers, grades and save with Enter', async ({ page, context, account }) => {

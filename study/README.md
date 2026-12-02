@@ -43,7 +43,7 @@ of `data/homebrew/`; rebuild the image after updating that collection.
 
 The flashcard catalog is loaded from canonical YAML at
 `data/homebrew/cards/hb-c01.yaml` through `hb-c12.yaml` (1,034 stored cards).
-The app exposes only the **677 CORE cards**. The 357 EXTENDED cards are retained
+The app exposes only the **655 CORE cards**. The 379 EXTENDED cards are retained
 in the source for future use, with no app option to study them yet. Counts,
 catalogs, new/due queues and extra-practice candidates all use the same CORE-only
 loader; direct answer checks, translations and reviews also require a CORE card.
