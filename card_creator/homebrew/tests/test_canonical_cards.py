@@ -4,16 +4,12 @@ import unittest
 from pathlib import Path
 
 from card_creator.homebrew.render_decks import rendered_decks, render, ROOT
-from card_creator.homebrew.sync_priorities import priority_plan
+from card_creator.homebrew.sync_scores import score_plan
 
 
 class CanonicalCardTests(unittest.TestCase):
-    def test_study_priorities_match_primary_assessments_and_user_cutoffs(self):
-        report, updates = priority_plan(ROOT)
-        self.assertEqual([c['CORE'] for c in report['chapters'].values()],
-                         [44, 57, 112, 75, 59, 45, 49, 40, 39, 43, 42, 50])
-        self.assertEqual(sum(c['EXTENDED'] for c in report['chapters'].values()), 379)
-        for path, expected in updates.items():
+    def test_scores_match_primary_assessments(self):
+        for path, expected in score_plan(ROOT).items():
             self.assertEqual(path.read_text(encoding='utf-8'), expected, path.name)
 
     def test_every_existing_section_deck_matches_generated_yaml(self):
@@ -37,7 +33,7 @@ class CanonicalCardTests(unittest.TestCase):
                 "sections:\n- id: hb-c01-test\n  title: Test\n")
             (root / "data/homebrew/cards/hb-c01.yaml").write_text(
                 'schema_version: 1\nchapter_id: hb-c01\nlanguage: sv\ncards:\n'
-                '- id: hb-c01-test-0001\n  section_id: hb-c01-test\n  category: Test\n'
+                '- id: hb-c01-test-0001\n  score: 41\n  section_id: hb-c01-test\n  category: Test\n'
                 '  question: What?\n  options:\n'
                 '  - {id: a0, text: A}\n  - {id: a1, text: B}\n'
                 '  - {id: a2, text: C}\n  - {id: a3, text: D}\n'

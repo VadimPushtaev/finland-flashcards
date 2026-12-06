@@ -15,7 +15,7 @@ import yaml
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[3]
 sys.path.insert(0, str(ROOT))
-from card_creator.homebrew.score_sentences import make_report, TIERS, WEIGHTS
+from card_creator.homebrew.score_sentences import make_report, WEIGHTS
 
 SCORE_KEYS = (*WEIGHTS, "change_risk")
 
@@ -40,10 +40,14 @@ def main():
     reports = {}
     records = {}
     for label, folder in (("before", "before"), ("proposed", "assessments")):
-        reports[label] = make_report(ROOT, ["hb-c12"], tiers=TIERS, cutoffs=(41, 40),
-                                     data_dir=HERE / folder)
+        # Historical selection snapshots retain the original November scoring policy.
+        reports[label] = json.loads((HERE / f"{label}-selection.json").read_text())
+        current = make_report(ROOT, ["hb-c12"], include_all_scores=True, data_dir=HERE / folder)
+        assert current["assessment_inputs"] == reports[label]["assessment_inputs"]
         records[label] = {r["sentence_id"]: r for r in reports[label]["sentences"]}
-        write_json(HERE / f"{label}-selection.json", reports[label])
+        for sentence in current["sentences"]:
+            saved = records[label][sentence["sentence_id"]]
+            assert all(saved[k] == value for k, value in sentence.items())
     before, proposed = records["before"], records["proposed"]
     assert list(before) == list(proposed) and len(before) == 603
 

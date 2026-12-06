@@ -1,8 +1,7 @@
-"""Score validated Homebrew assessments and select study-priority tiers, read-only."""
+"""Score validated Homebrew assessments and select sentences by chapter threshold, read-only."""
 from __future__ import annotations
 
 import argparse
-from collections import Counter
 import hashlib
 import importlib.util
 import json
@@ -12,10 +11,11 @@ import sys
 import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
+from study.app.card_visibility import read_thresholds
+
 WEIGHTS = {'exam_relevance': 9, 'knowledge_value': 6,
            'question_suitability': 4, 'factual_specificity': 1}
-TIERS = ('CORE', 'EXTENDED', 'SUPPORTING', 'SKIP')
-DEFAULT_CUTOFFS = (41, 40)
 
 
 def score(scores):
@@ -27,41 +27,6 @@ def score(scores):
             raise ValueError(f'{key} must be an integer from 0 through 3')
         total += weight * value
     return total
-
-
-def validate_cutoffs(core_min, supporting_min):
-    """Allow empty tiers without splitting any tied score group."""
-    if not (type(core_min) is int and type(supporting_min) is int and
-            0 <= supporting_min < core_min <= 61):
-        raise ValueError('Cutoffs require 0 <= SUPPORTING_MIN < CORE_MIN <= 61')
-
-
-def classify(value, core_min=41, supporting_min=40, *, extended_min=None):
-    """Classify a score with inclusive lower boundaries."""
-    validate_cutoffs(core_min, supporting_min)
-    if extended_min is not None and not (
-            type(extended_min) is int and supporting_min < extended_min <= core_min):
-        raise ValueError('EXTENDED_MIN must satisfy SUPPORTING_MIN < EXTENDED_MIN <= CORE_MIN')
-    if type(value) is not int or not 0 <= value <= 60:
-        raise ValueError('Score must be an integer from 0 through 60')
-    if value >= core_min:
-        return 'CORE'
-    if extended_min is not None and value >= extended_min:
-        return 'EXTENDED'
-    return 'SUPPORTING' if value >= supporting_min else 'SKIP'
-
-
-def load_policy(root):
-    """Read explicit chapter cutoffs; never infer them from score distributions."""
-    path = root / 'data/homebrew/study-priorities.yaml'
-    raw = path.read_bytes()
-    policy = yaml.safe_load(raw)
-    if (not isinstance(policy, dict) or policy.get('schema_version') != 1
-            or set(policy.get('chapter_core_min', {})) != {f'hb-c{i:02d}' for i in range(1, 13)}):
-        raise ValueError('Invalid Homebrew study-priority policy')
-    for boundary in policy['chapter_core_min'].values():
-        classify(0, boundary, policy['supporting_min'], extended_min=policy['extended_min'])
-    return policy, hashlib.sha256(raw).hexdigest()
 
 
 def assessment_helper(root):
@@ -108,14 +73,7 @@ def review_flags(record):
     return flags
 
 
-def distribution(values, cutoffs):
-    """Count all tiers, including those with zero candidates."""
-    counts = Counter(classify(value, *cutoffs) for value in values)
-    return {tier: counts[tier] for tier in TIERS}
-
-
-def make_report(root, requested, *, all_assessed=False, tiers=('CORE',),
-                cutoffs=None, data_dir=None):
+def make_report(root, requested, *, all_assessed=False, include_all_scores=False, data_dir=None):
     """Score requested material with fixed cutoffs independent of other chapters."""
     helper = assessment_helper(root)
     sections, sentences, targets = helper.source_index(root)
@@ -137,50 +95,36 @@ def make_report(root, requested, *, all_assessed=False, tiers=('CORE',),
     values = {s: score(r['scores']) for s, r in records.items()}
     if not values:
         raise ValueError('No current assessments; use $assess-homebrew-sentences first')
-    policy, policy_hash = load_policy(root) if cutoffs is None else (None, None)
-    if cutoffs is not None:
-        validate_cutoffs(*cutoffs)
+    thresholds = read_thresholds(root / 'data/homebrew')
     chapter_for = {s: sections[sentences[s]['section_id']]['chapter_id'] for s in selected}
-    chapters = sorted(set(chapter_for.values()))
-    per_chapter = {chapter: {
-        'core_min': policy['chapter_core_min'][chapter] if policy else cutoffs[0],
-        'supporting_min': policy['supporting_min'] if policy else cutoffs[1],
-        'extended_min': policy['extended_min'] if policy else None,
-    } for chapter in chapters}
-    priorities = {s: classify(values[s], **per_chapter[chapter_for[s]]) for s in selected}
-    counts = Counter(priorities.values())
-    tier_counts = {tier: counts[tier] for tier in TIERS}
-    core_boundaries = {v['core_min'] for v in per_chapter.values()}
+    eligible = 0
     output = []
     for identity in selected:
         value = values[identity]
-        tier = priorities[identity]
-        if tier in tiers:
+        meets_threshold = value >= thresholds[chapter_for[identity]]
+        if meets_threshold:
+            eligible += 1
+        if meets_threshold or include_all_scores:
             record = records[identity]
             output.append({
                 **record, 'section_id': sentences[identity]['section_id'],
                 'text': sentences[identity]['text'], 'score': value,
-                'priority': tier, 'review_flags': review_flags(record),
+                'review_flags': review_flags(record),
             })
     return {
-        'schema_version': 1,
+        'schema_version': 2,
         'formula': '9*exam_relevance + 6*knowledge_value + 4*question_suitability + factual_specificity',
         'score_range': [0, 60],
         'calibration': {
-            'mode': 'explicit_cutoffs' if cutoffs is not None else 'chapter_cutoffs',
             'scope': 'all_assessed' if all_assessed else 'requested',
-            'core_min': next(iter(core_boundaries)) if len(core_boundaries) == 1 else None,
-            'supporting_min': policy['supporting_min'] if policy else cutoffs[1],
-            'extended_min': policy['extended_min'] if policy else None,
-            'chapter_cutoffs': per_chapter, 'policy_sha256': policy_hash,
+            'chapter_thresholds': {c: thresholds[c] for c in sorted(set(chapter_for.values()))},
             'assessed_sentences': len(records), 'assessed_sections': len(inputs),
-            'counts': tier_counts,
+            'meeting_threshold': eligible,
         },
         'assessment_inputs': inputs,
         'excluded_invalid_files': excluded,
         'requested_sentence_ids': selected,
-        'requested_counts': tier_counts,
-        'included_tiers': list(tiers),
+        'includes_below_threshold': include_all_scores,
         'selected_count': len(output),
         'sentences': output,
     }
@@ -191,9 +135,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('targets', nargs='*', help='Canonical chapter, section, or sentence IDs')
     parser.add_argument('--all-assessed', action='store_true', help='Report all current assessed sentences')
-    parser.add_argument('--tiers', choices=TIERS, nargs='+', default=['CORE'])
-    parser.add_argument('--cutoffs', type=int, nargs=2, metavar=('CORE_MIN', 'SUPPORTING_MIN'),
-                        help='Legacy three-tier cutoffs for reproduction; default uses study-priorities.yaml')
+    parser.add_argument('--include-all-scores', action='store_true',
+                        help='Also include sentences below their chapter threshold')
     parser.add_argument('--root', type=Path, default=ROOT)
     parser.add_argument('--data-dir', type=Path, help='Alternative assessment directory')
     args = parser.parse_args()
@@ -201,8 +144,7 @@ def main():
         parser.error('Provide target IDs or --all-assessed, exclusively')
     try:
         report = make_report(args.root.resolve(), args.targets, all_assessed=args.all_assessed,
-                             tiers=tuple(dict.fromkeys(args.tiers)),
-                             cutoffs=args.cutoffs, data_dir=args.data_dir)
+                             include_all_scores=args.include_all_scores, data_dir=args.data_dir)
         print(json.dumps(report, ensure_ascii=False, indent=2))
     except (ValueError, OSError, yaml.YAMLError) as error:
         parser.exit(1, f'Scoring error: {error}\n')

@@ -43,13 +43,10 @@ of `data/homebrew/`; rebuild the image after updating that collection.
 
 The flashcard catalog is loaded from canonical YAML at
 `data/homebrew/cards/hb-c01.yaml` through `hb-c12.yaml` (1,034 stored cards).
-The app exposes only the **655 CORE cards**. The 379 EXTENDED cards are retained
-in the source for future use, with no app option to study them yet. Counts,
-catalogs, new/due queues and extra-practice candidates all use the same CORE-only
-loader; direct answer checks, translations and reviews also require a CORE card.
-Existing FSRS state and events for hidden cards are preserved without migration.
-Chapter cutoffs and the applied Chapter 12 reassessment are documented in
-`data/homebrew/cards/README.md` and `data/homebrew/study-priorities.yaml`.
+The app shows cards whose numeric score meets their chapter minimum in
+`data/homebrew/visibility-thresholds.yaml` (currently 655 cards). The catalog,
+new/due queues, extra practice, translations, answer checks and reviews use the
+same visible set. Saved history for cards below the minimum is retained.
 Each card has a permanent ID. Derived TXT files remain Anki/Kahoot exports;
 the web backend reads YAML directly. See `data/homebrew/cards/README.md`.
 
@@ -60,7 +57,7 @@ the web backend reads YAML directly. See `data/homebrew/cards/README.md`.
   `{"option": 0}` (zero-based) and returns correctness and the correct index.
 
 These catalog endpoints are stateless; authenticated scheduling and personal
-history use the FSRS endpoints below. Card IDs come from YAML, so priority or
+history use the FSRS endpoints below. Card IDs come from YAML, so threshold or
 wording changes do not reset FSRS history.
 
 ## FSRS practice API (implementation)

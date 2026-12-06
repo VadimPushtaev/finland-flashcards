@@ -9,12 +9,13 @@ from fastapi.testclient import TestClient
 import yaml
 
 from app.flashcards import CHAPTER_IDS, load_chapter, parse_chapter
+from app.card_visibility import read_thresholds
 from app.main import app
 
 COUNTS = (44, 57, 112, 75, 59, 45, 49, 40, 39, 43, 42, 50)
 SAMPLE = {
     'schema_version': 1, 'chapter_id': 'hb-c01', 'language': 'sv',
-    'cards': [{'id': 'hb-c01-lage-0001', 'section_id': 'hb-c01-lage',
+    'cards': [{'id': 'hb-c01-lage-0001', 'section_id': 'hb-c01-lage', 'score': 41,
                'category': 'Finland i Norden', 'question': 'Vad heter huvudstaden?',
                'options': [{'id': 'a0', 'text': 'Åbo'},
                            {'id': 'a1', 'text': 'Helsingfors'},
@@ -52,7 +53,7 @@ class CardParserTests(unittest.TestCase):
             item[field] = value
             bad.append(item)
         for field, value in (('id', 'bad'), ('correct_option_id', 'a9'),
-                             ('question', ''), ('study_priority', 'NOT_A_TIER')):
+                             ('question', ''), ('score', True), ('score', -1), ('score', 61)):
             item = copy.deepcopy(SAMPLE)
             item['cards'][0][field] = value
             bad.append(item)
@@ -75,25 +76,41 @@ class CardParserTests(unittest.TestCase):
                 self.assertTrue(all(c['id'].startswith(chapter + '-') for c in cards))
                 self.assertTrue(all(len(c['options']) == 4 and
                                     0 <= c['correct_option'] < 4 for c in cards))
-                self.assertTrue(all(c['study_priority'] == 'CORE' for c in cards))
         self.assertEqual(sum(COUNTS), 655)
 
-    def test_extended_data_is_retained_but_not_loaded_for_practice(self):
+    def test_below_threshold_cards_are_retained(self):
         from app.flashcards import CARDS_DIR
         content = (CARDS_DIR / 'hb-c12.yaml').read_text(encoding='utf-8')
         all_cards = parse_chapter('hb-c12', content)
         self.assertEqual(len(all_cards), 103)
-        self.assertEqual(sum(c['study_priority'] == 'EXTENDED' for c in all_cards), 53)
-        core = load_chapter('hb-c12')
-        self.assertEqual(len(core), 50)
-        self.assertEqual(len({card['section_id'] for card in core}), 18)
+        self.assertEqual(sum(c['score'] < 47 for c in all_cards), 53)
+        visible = load_chapter('hb-c12')
+        self.assertEqual(len(visible), 50)
+        self.assertEqual(len({card['section_id'] for card in visible}), 18)
 
-    def test_missing_priority_after_chapter_four_fails_closed(self):
-        sample = copy.deepcopy(SAMPLE)
-        sample['chapter_id'] = 'hb-c05'
-        sample['cards'][0].update(id='hb-c05-test-0001', section_id='hb-c05-test')
-        with self.assertRaisesRegex(ValueError, 'missing study priority'):
-            parse_chapter('hb-c05', encode(sample))
+    def test_visibility_changes_with_threshold_alone(self):
+        with tempfile.TemporaryDirectory() as root:
+            data = Path(root)
+            directory = data / 'cards'
+            directory.mkdir()
+            (directory / 'hb-c01.yaml').write_text(encode(SAMPLE))
+            thresholds = dict.fromkeys(CHAPTER_IDS, 41)
+            path = data / 'visibility-thresholds.yaml'
+            with patch('app.flashcards.CARDS_DIR', directory):
+                self.addCleanup(load_chapter.cache_clear)
+                for minimum, count in [(42, 0), (41, 1), (0, 1), (61, 0)]:
+                    thresholds['hb-c01'] = minimum
+                    path.write_text(encode(thresholds))
+                    load_chapter.cache_clear()
+                    self.assertEqual(len(load_chapter('hb-c01')), count)
+                for invalid in [True, -1, 62, '41']:
+                    path.write_text(encode({**thresholds, 'hb-c01': invalid}))
+                    with self.assertRaises(ValueError):
+                        read_thresholds(data)
+                del thresholds['hb-c01']
+                path.write_text(encode(thresholds))
+                with self.assertRaises(ValueError):
+                    read_thresholds(data)
 
 
 class CardApiTests(unittest.TestCase):

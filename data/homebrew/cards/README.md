@@ -8,20 +8,14 @@ Each card has an explicit, permanent ID, independent of its wording or position.
 Changing text does **not** change its FSRS identity. Do not reuse an existing ID
 for a completely different question.
 
-## Study priorities
+## Visibility in practice
 
-The web app exposes **CORE only: 655 cards**. Another **379 EXTENDED cards**
-remain in these YAML files for future optional study; there is currently no
-app control to include them. Their IDs, wording, translations and any saved
-FSRS history are preserved. Normal queues, counts and extra practice all use
-the same CORE filter. Anki/Kahoot compatibility exports still contain all cards.
+Each card stores its primary sentence's numeric `score` (0–60). The study app
+includes a card when its score meets or exceeds the chapter minimum in
+`../visibility-thresholds.yaml`. The catalog, practice queues and answer checks
+use the same selection. Anki and Kahoot export all 1,034 cards.
 
-Each card in chapters 5-12 has `study_priority: CORE` or `EXTENDED`. Chapters
-1-4 retain their original files and implicitly default to CORE. New cards should
-record the field explicitly. The primary-sentence score and the user-selected
-cutoffs in `../study-priorities.yaml` determine the study priority:
-
-| Chapter | CORE minimum | CORE cards | EXTENDED cards |
+| Chapter | Minimum score | Visible cards | Below threshold |
 | --- | ---: | ---: | ---: |
 | 1 | 41 | 44 | 0 |
 | 2 | 41 | 57 | 0 |
@@ -36,26 +30,15 @@ cutoffs in `../study-priorities.yaml` determine the study priority:
 | 11 | 60 | 42 | 86 |
 | 12 | 47 | 50 | 53 |
 
-Chapter 12 uses the conservative 2026-11-21 reassessment. Sentence selection has
-four tiers: CORE at the chapter's cutoff, EXTENDED from 41 up to that cutoff,
-SUPPORTING at 40, and SKIP below 40. Existing cards below CORE are all retained
-as EXTENDED study cards, including 11 Chapter 12 cards whose new primary-sentence
-scores fall below 41. This retention rule does not promote those sentences for
-future card generation.
-
-After an authorized assessment or threshold update, run
-`poetry run python card_creator/homebrew/sync_priorities.py` from the repository
-root. It verifies exact card-to-source hashes before changing only the priority
-fields. `make check-homebrew` checks these fields against current assessments
-and cutoffs. Historical source sidecars and generation reports retain their
-original scores and priorities; the November 21 application audit is
-`card_creator/homebrew/reviews/hb-c01-c12-2026-11-21-study-priorities.json`.
+Edit the threshold file to change visibility on the next app start. After changing
+assessments, run `poetry run python card_creator/homebrew/sync_scores.py` to refresh
+card scores from their primary sentences. Existing FSRS history is keyed by card ID.
 
 ## Export workflow
 
 - `make combine-homebrew` renders section-level Anki TXT from these YAML files,
   then builds each chapter's `ALL.txt`. `make` additionally rebuilds Kahoot XLSX.
-- `make check-homebrew` checks study priorities and TXT freshness without changing any output.
+- `make check-homebrew` checks scores and TXT freshness without changing any output.
 - The site reads YAML **directly** and no longer hashes TXT content to identify
   cards. The TXT files are compatibility outputs for Anki and Kahoot, not editable
   sources of truth.
@@ -75,7 +58,7 @@ chapter_id: hb-c01
 language: sv
 cards:
   - id: hb-c01-lage-0001
-    study_priority: CORE
+    score: 45
     section_id: hb-c01-lage
     category: Finland i Norden
     question: Vilka fem länder hör till Norden?

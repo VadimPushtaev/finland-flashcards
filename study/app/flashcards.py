@@ -8,9 +8,10 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 import yaml
 
+from .card_visibility import CHAPTER_IDS, read_thresholds
+
 CARDS_DIR = Path(os.environ.get(
     'HOMEBREW_CARDS_DIR', Path(__file__).resolve().parents[2] / 'data/homebrew/cards'))
-CHAPTER_IDS = tuple(f'hb-c{i:02d}' for i in range(1, 13))
 ID_PATTERN = re.compile(r'^hb-c\d{2}-[a-z0-9-]+-\d{4}$')
 
 
@@ -29,9 +30,9 @@ def parse_chapter(chapter_id: str, content: str) -> tuple[dict, ...]:
         if not isinstance(record, dict):
             raise ValueError(f'{chapter_id}:{number}: invalid card record')
         identity, section = record.get('id'), record.get('section_id')
-        priority = record.get('study_priority', 'CORE' if chapter_id in CHAPTER_IDS[:4] else None)
-        if priority not in ('CORE', 'EXTENDED'):
-            raise ValueError(f'{chapter_id}:{number}: invalid or missing study priority')
+        score = record.get('score')
+        if type(score) is not int or not 0 <= score <= 60:
+            raise ValueError(f'{chapter_id}:{number}: invalid or missing score')
         if (not isinstance(identity, str) or not ID_PATTERN.fullmatch(identity)
                 or not identity.startswith(chapter_id + '-')
                 or not isinstance(section, str) or not identity.startswith(section + '-')):
@@ -57,7 +58,7 @@ def parse_chapter(chapter_id: str, content: str) -> tuple[dict, ...]:
         cards[identity] = {
             'id': identity, 'chapter_id': chapter_id, 'section_id': section,
             'question': question, 'topic': category, 'options': options,
-            'correct_option': ids.index(record['correct_option_id']), 'study_priority': priority,
+            'correct_option': ids.index(record['correct_option_id']), 'score': score,
         }
     if not cards:
         raise ValueError(f'{chapter_id}: empty deck')
@@ -66,11 +67,12 @@ def parse_chapter(chapter_id: str, content: str) -> tuple[dict, ...]:
 
 @lru_cache(maxsize=12)
 def load_chapter(chapter_id: str) -> tuple[dict, ...]:
-    """Expose only CORE cards to every catalog, check and FSRS practice route."""
+    """Apply the chapter threshold to every catalog, check and FSRS practice route."""
     if chapter_id not in CHAPTER_IDS:
         raise ValueError(f'Unknown chapter: {chapter_id}')
     cards = parse_chapter(chapter_id, (CARDS_DIR / f'{chapter_id}.yaml').read_text(encoding='utf-8'))
-    return tuple(card for card in cards if card['study_priority'] == 'CORE')
+    minimum = read_thresholds(CARDS_DIR.parent)[chapter_id]
+    return tuple(card for card in cards if card['score'] >= minimum)
 
 
 def install_practice_catalog(app, library):
