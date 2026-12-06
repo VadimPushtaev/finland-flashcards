@@ -155,6 +155,19 @@ test('chapter sliders preview counts, save per account and restore the default',
   await page.goto('/#/practice/settings');
   const section = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Poänggräns per kapitel' }) });
   await expect(section.getByRole('slider')).toHaveCount(12);
+  const rows = await section.locator('.threshold-row').evaluateAll(elements => elements.map(row => {
+    const track = row.querySelector('input')!.getBoundingClientRect();
+    const value = row.querySelector('.threshold-value')!.getBoundingClientRect();
+    const reset = row.querySelector('button')!.getBoundingClientRect();
+    return { top: track.top, right: track.right, valueLeft: value.left, resetLeft: reset.left,
+      rowRight: row.getBoundingClientRect().right, contentRight: Math.max(value.right, reset.right) };
+  }));
+  expect(rows).toHaveLength(12);
+  for (const [index, row] of rows.entries()) {
+    expect(row.right).toBeLessThanOrEqual(Math.min(row.valueLeft, row.resetLeft));
+    expect(row.contentRight).toBeLessThanOrEqual(row.rowRight + 1);
+    if (index) expect(row.top - rows[index - 1].top).toBeLessThan(64);
+  }
   const slider = section.getByRole('slider', { name: /^12\./ });
   await expect(slider).toHaveAttribute('aria-valuetext', '47 poäng · 50 kort');
   await slider.press('ArrowLeft');

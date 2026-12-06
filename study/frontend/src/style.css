@@ -380,6 +380,37 @@ mark { background: #eddeb3; color: #303622; padding: 1px 2px; border-radius: 2px
 .practice-settings { max-width: 520px; background: var(--study-surface); }
 .practice-settings h2 { font-size: 1.1rem; }
 .practice-settings input[type="range"], .practice-extra input[type="range"] { display: block; width: 100%; margin: 16px 0; accent-color: var(--study-green); }
+.chapter-thresholds { max-width: 860px; container-type: inline-size; }
+.threshold-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 6.5rem 9rem;
+  align-items: center;
+  gap: .5rem;
+  min-height: 32px;
+  border-top: 1px solid var(--study-border);
+  font-size: .85rem;
+  line-height: 1.15;
+}
+.threshold-row label { font-weight: 600; }
+.chapter-thresholds .threshold-row input[type="range"] { min-width: 0; height: 28px; margin: 0; }
+.threshold-value, .threshold-default { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.threshold-value { text-align: right; }
+.threshold-default { padding: 3px; border: 0; text-align: right; background: transparent; color: var(--study-green); font: inherit; }
+.threshold-default:enabled { text-decoration: underline; }
+.threshold-default:disabled { color: var(--practice-muted); }
+@container (max-width: 560px) {
+  .threshold-row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+    grid-template-areas: "chapter slider value" "chapter slider standard";
+    gap: 0 .4rem;
+    padding-block: 2px;
+    font-size: .8rem;
+  }
+  .threshold-row label { grid-area: chapter; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+  .threshold-row input { grid-area: slider; }
+  .threshold-value { grid-area: value; }
+  .threshold-default { grid-area: standard; justify-self: end; padding: 1px 0; }
+}
 .practice-priority-hint { color: var(--practice-muted); }
 .practice-chapter { --practice-accent: var(--practice-muted); --practice-accent-soft: var(--study-bg); text-decoration: none; color: var(--study-ink); background: var(--study-surface); border-color: var(--study-border); border-inline-start: 4px solid var(--practice-accent); }
 .practice-chapter-due { --practice-accent: var(--practice-due); --practice-accent-soft: var(--practice-due-soft); }

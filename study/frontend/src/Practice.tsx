@@ -467,25 +467,27 @@ export function CardSettings({ username, openLogin }: {
           onChange={e => { setRetention(Number(e.target.value) / 100); setMessage(''); }} />
         <p className="small text-muted">Högre nivå ger tätare repetitioner. Ändringen gäller framtida svar.</p>
       </div></section>
-      <section className="card practice-settings mt-3"><div className="card-body">
+      <section className="card practice-settings chapter-thresholds mt-3"><div className="card-body">
         <h2>Poänggräns per kapitel</h2>
         <p className="small text-muted">Kort med minst den valda poängen ingår i din övning.</p>
         {saved.chapters.map((chapter, index) => {
           const value = edits[chapter.id] ?? chapter.minimum;
           const label = value + ' poäng · ' + chapter.counts[value] + ' kort';
-          return <div key={chapter.id} className="border-top py-3">
-            <label htmlFor={chapter.id} className="fw-semibold">{index + 1}. {chapter.title}</label>
-            <div className="small mt-1">{label}</div>
+          return <div key={chapter.id} className="threshold-row">
+            <label htmlFor={chapter.id} title={chapter.title}>{index + 1}. {chapter.title}</label>
             <input id={chapter.id} type="range" min="0" max={chapter.counts.length - 1} step="1"
               list={chapter.id + '-default'} value={value} aria-valuetext={label} disabled={saving}
               aria-describedby={chapter.id + '-description'}
               onChange={event => setMinimum(chapter, Number(event.target.value))} />
             <datalist id={chapter.id + '-default'}><option value={chapter.default} /></datalist>
-            <div className="d-flex align-items-center justify-content-between gap-2">
-              <small id={chapter.id + '-description'}>Standard: {chapter.default} poäng · {chapter.counts[chapter.default]} kort</small>
-              <button className="btn btn-sm btn-link" disabled={saving || value === chapter.default}
-                onClick={() => setMinimum(chapter, chapter.default)}>Återställ</button>
-            </div>
+            <span className="threshold-value">{value} p · {chapter.counts[value]} kort</span>
+            <button type="button" className="threshold-default" disabled={saving || value === chapter.default}
+              aria-label={'Återställ kapitel ' + (index + 1) + ' till standard'}
+              title={'Återställ till ' + chapter.default + ' poäng'}
+              onClick={() => setMinimum(chapter, chapter.default)}>
+              <i className="bi bi-arrow-counterclockwise" aria-hidden="true" /> Std {chapter.default} p · {chapter.counts[chapter.default]} kort
+            </button>
+            <span className="visually-hidden" id={chapter.id + '-description'}>Standard: {chapter.default} poäng · {chapter.counts[chapter.default]} kort</span>
           </div>;
         })}
       </div></section>
