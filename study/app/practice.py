@@ -1,16 +1,18 @@
 """Authenticated FSRS scheduling and personal review history for Homebrew cards."""
 from datetime import datetime, timezone
+from typing import Annotated
 import os
 from pathlib import Path
 import yaml
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import BaseModel, Field
 from fsrs import Card, Rating, Scheduler
 
 from app.auth import current_user, same_origin
 from app.database import database
-from app.flashcards import CHAPTER_IDS, load_chapter
+from app.flashcards import (CARDS_DIR, CHAPTER_IDS, catalog_thresholds, chapter_cards,
+                            default_thresholds, load_chapter, user_thresholds)
 from app.translations import reviewed_records
 
 router = APIRouter()
@@ -31,13 +33,20 @@ def retention_for(db, user_id):
     return row['desired_retention'] if row else 0.90
 
 
-def deck(chapter_id):
-    if chapter_id not in CHAPTER_IDS:
-        raise HTTPException(404, 'Kapitlet finns inte.')
-    try:
-        return load_chapter(chapter_id)
-    except (OSError, ValueError) as error:
-        raise HTTPException(503, f'Kortleken kunde inte läsas: {error}') from error
+def settings_for(db, user_id, chapters):
+    defaults = default_thresholds()
+    overrides = user_thresholds(db, user_id)
+    values = []
+    for chapter in CHAPTER_IDS:
+        counts = [0] * 62
+        for card in chapter_cards(chapter, CARDS_DIR):
+            counts[card['score']] += 1
+        for minimum in range(60, -1, -1):
+            counts[minimum] += counts[minimum + 1]
+        values.append({'id': chapter, 'title': chapters[chapter]['title'],
+                       'default': defaults[chapter], 'minimum': overrides.get(chapter, defaults[chapter]),
+                       'counts': counts})
+    return {'desired_retention': retention_for(db, user_id), 'chapters': values}
 
 
 def current_rows(db, user_id, chapter_id):
@@ -50,21 +59,21 @@ def exposed(card):
     return {key: value for key, value in card.items() if key != 'correct_option'}
 
 
-def due_cards(db, user_id, chapter_id, now):
+def due_cards(db, user_id, chapter_id, now, thresholds):
     saved = current_rows(db, user_id, chapter_id)
-    return [exposed(card) for card in deck(chapter_id)
+    return [exposed(card) for card in load_chapter(chapter_id, thresholds)
             if card['id'] not in saved or datetime.fromisoformat(saved[card['id']]['due_at']) <= now]
 
 
 def install_practice_routes(app, library):
     @router.get('/api/practice/overview')
-    def overview(user=Depends(current_user)):
+    def overview(user=Depends(current_user), thresholds=Depends(catalog_thresholds)):
         _, chapters, _ = library()
         now = utc_now()
         with database() as db:
             values = []
             for number, chapter_id in enumerate(CHAPTER_IDS, 1):
-                all_cards = deck(chapter_id)
+                all_cards = load_chapter(chapter_id, thresholds)
                 saved = current_rows(db, user['id'], chapter_id)
                 due = sum(1 for card in all_cards if card['id'] in saved
                           and datetime.fromisoformat(saved[card['id']]['due_at']) <= now)
@@ -74,25 +83,39 @@ def install_practice_routes(app, library):
             return {'chapters': values, 'desired_retention': retention_for(db, user['id'])}
 
     @router.get('/api/practice/chapters/{chapter_id}/queue')
-    def queue(chapter_id: str, user=Depends(current_user)):
+    def queue(chapter_id: str, user=Depends(current_user), thresholds=Depends(catalog_thresholds)):
         with database() as db:
-            return {'chapter_id': chapter_id, 'cards': due_cards(db, user['id'], chapter_id, utc_now())}
+            return {'chapter_id': chapter_id, 'cards': due_cards(db, user['id'], chapter_id, utc_now(), thresholds)}
 
     @router.get('/api/practice/settings')
-    def settings(user=Depends(current_user)):
+    def settings(response: Response, user=Depends(current_user)):
+        response.headers['Cache-Control'] = 'private, no-store'
         with database() as db:
-            return {'desired_retention': retention_for(db, user['id'])}
+            return settings_for(db, user['id'], library()[1])
 
     class Preferences(BaseModel):
-        desired_retention: float = Field(ge=0.70, le=0.99)
+        desired_retention: float | None = Field(default=None, ge=0.70, le=0.99)
+        thresholds: dict[str, Annotated[int, Field(strict=True, ge=0, le=61)]] = Field(default_factory=dict)
 
     @router.patch('/api/practice/settings', dependencies=[Depends(same_origin)])
     def set_settings(body: Preferences, user=Depends(current_user)):
+        defaults = default_thresholds()
+        if body.thresholds.keys() - defaults.keys():
+            raise HTTPException(422, 'Okänt kapitel.')
         with database() as db:
-            db.execute('INSERT INTO practice_preferences (user_id, desired_retention) VALUES (?, ?) '
-                       'ON CONFLICT(user_id) DO UPDATE SET desired_retention=excluded.desired_retention',
-                       (user['id'], body.desired_retention))
-        return body.model_dump()
+            if body.desired_retention is not None:
+                db.execute('INSERT INTO practice_preferences (user_id, desired_retention) VALUES (?, ?) '
+                           'ON CONFLICT(user_id) DO UPDATE SET desired_retention=excluded.desired_retention',
+                           (user['id'], body.desired_retention))
+            for chapter, minimum in body.thresholds.items():
+                if minimum == defaults[chapter]:
+                    db.execute('DELETE FROM practice_chapter_thresholds WHERE user_id=? AND chapter_id=?',
+                               (user['id'], chapter))
+                else:
+                    db.execute('INSERT INTO practice_chapter_thresholds (user_id, chapter_id, minimum) '
+                               'VALUES (?, ?, ?) ON CONFLICT(user_id, chapter_id) DO UPDATE SET minimum=excluded.minimum',
+                               (user['id'], chapter, minimum))
+            return settings_for(db, user['id'], library()[1])
 
     class Review(BaseModel):
         event_id: str = Field(min_length=8, max_length=128, pattern=r'^[a-zA-Z0-9_-]+$')
@@ -105,14 +128,15 @@ def install_practice_routes(app, library):
     @router.post('/api/practice/chapters/{chapter_id}/review',
                  dependencies=[Depends(same_origin)])
     def review(chapter_id: str, body: Review, user=Depends(current_user)):
-        card = next((item for item in deck(chapter_id) if item['id'] == body.card_id), None)
-        if not card:
-            raise HTTPException(404, 'Frågan finns inte.')
-        correct = body.option == card['correct_option']
-        suggested = 3 if correct and not body.translation_used else 2 if correct else 1
         now = utc_now()
         with database() as db:
             db.execute('BEGIN IMMEDIATE')
+            thresholds = default_thresholds() | user_thresholds(db, user['id'])
+            card = next((item for item in load_chapter(chapter_id, thresholds) if item['id'] == body.card_id), None)
+            if not card:
+                raise HTTPException(404, 'Frågan finns inte.')
+            correct = body.option == card['correct_option']
+            suggested = 3 if correct and not body.translation_used else 2 if correct else 1
             earlier = db.execute('SELECT user_id, card_id, due_at FROM practice_events WHERE event_id=?',
                                  (body.event_id,)).fetchone()
             if earlier:
@@ -145,13 +169,13 @@ def install_practice_routes(app, library):
 
     @router.post('/api/practice/chapters/{chapter_id}/extra',
                  dependencies=[Depends(same_origin)])
-    def extra(chapter_id: str, body: Extra, user=Depends(current_user)):
+    def extra(chapter_id: str, body: Extra, user=Depends(current_user), thresholds=Depends(catalog_thresholds)):
         now = utc_now()
         excluded = set(body.excluded_ids)
         with database() as db:
             saved = current_rows(db, user['id'], chapter_id)
             fsrs = scheduler_for(retention_for(db, user['id']))
-            future = [(card, saved[card['id']]) for card in deck(chapter_id)
+            future = [(card, saved[card['id']]) for card in load_chapter(chapter_id, thresholds)
                       if card['id'] in saved and card['id'] not in excluded
                       and datetime.fromisoformat(saved[card['id']]['due_at']) > now]
             candidates = [card for card, row in future
@@ -162,7 +186,7 @@ def install_practice_routes(app, library):
             nearest = sorted(future, key=lambda pair: pair[1]['due_at'])
             if not nearest and not candidates:
                 nearest = sorted(
-                    ((card, saved[card['id']]) for card in deck(chapter_id)
+                    ((card, saved[card['id']]) for card in load_chapter(chapter_id, thresholds)
                      if card['id'] in saved and datetime.fromisoformat(saved[card['id']]['due_at']) > now),
                     key=lambda pair: pair[1]['due_at'])
             fallback = [card for card, _ in nearest[:10]] if not candidates else []
@@ -171,9 +195,9 @@ def install_practice_routes(app, library):
                     'count': len(candidates), 'fallback_count': len(fallback)}
 
     @router.get('/api/practice/chapters/{chapter_id}/cards/{card_id}/translation')
-    def card_translation(chapter_id: str, card_id: str):
+    def card_translation(chapter_id: str, card_id: str, thresholds=Depends(catalog_thresholds)):
         """Serve only reviewed, source-matched card translations when present."""
-        card = next((item for item in deck(chapter_id) if item['id'] == card_id), None)
+        card = next((item for item in load_chapter(chapter_id, thresholds) if item['id'] == card_id), None)
         if card is None:
             raise HTTPException(404, 'Frågan finns inte.')
         unavailable = {'available': False, 'language': 'ru', 'records': {}}

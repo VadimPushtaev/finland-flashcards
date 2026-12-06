@@ -62,6 +62,16 @@ CREATE INDEX IF NOT EXISTS practice_events_card
 PRAGMA user_version = 2;
 """
 
+CHAPTER_THRESHOLD_SCHEMA = """
+CREATE TABLE IF NOT EXISTS practice_chapter_thresholds (
+ user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+ chapter_id TEXT NOT NULL,
+ minimum INTEGER NOT NULL CHECK (minimum BETWEEN 0 AND 61),
+ PRIMARY KEY (user_id, chapter_id)
+);
+PRAGMA user_version = 3;
+"""
+
 @contextmanager
 def database():
     """Open a transactional connection; never substitute ephemeral storage."""
@@ -77,12 +87,11 @@ def database():
         connection.execute('PRAGMA foreign_keys = ON')
         connection.execute('PRAGMA journal_mode = WAL')
         version = connection.execute('PRAGMA user_version').fetchone()[0]
-        if version == 0:
-            connection.executescript('BEGIN IMMEDIATE;\n' + SCHEMA + '\n' + PRACTICE_SCHEMA + '\nCOMMIT;')
-        elif version == 1:
-            connection.executescript('BEGIN IMMEDIATE;\n' + PRACTICE_SCHEMA + '\nCOMMIT;')
-        elif version != 2:
+        migrations = (SCHEMA, PRACTICE_SCHEMA, CHAPTER_THRESHOLD_SCHEMA)
+        if not 0 <= version <= len(migrations):
             raise RuntimeError(f'Unsupported study database version: {version}')
+        if version < len(migrations):
+            connection.executescript('BEGIN IMMEDIATE;\n' + '\n'.join(migrations[version:]) + '\nCOMMIT;')
         with connection:
             yield connection
     finally:

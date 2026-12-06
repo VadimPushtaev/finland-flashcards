@@ -1,6 +1,6 @@
 import { test, expect } from './account.fixture';
 
-test('practice keeps the reduced card set without exposing internal tiers', async ({ page, context, account }) => {
+test('practice shows only cards meeting the chapter threshold', async ({ page, context, account }) => {
   await context.addCookies([{ name: 'homebrew_session', value: account.token,
     url: 'http://127.0.0.1:18745' }]);
   await page.goto('/#/practice');
@@ -8,13 +8,12 @@ test('practice keeps the reduced card set without exposing internal tiers', asyn
   await expect(chapters).toHaveCount(12);
   await expect(chapters.nth(4)).toContainText('59 kort att öva');
   await expect(chapters.nth(11)).toContainText('50 kort att öva');
-  await expect(page.getByText(/CORE|EXTENDED|SUPPORTING|SKIP|valfria kort/)).toHaveCount(0);
   await chapters.nth(11).click();
   const response = page.waitForResponse('/api/practice/chapters/hb-c12/queue');
   await page.getByRole('button', { name: 'Starta övningen' }).click();
   const data = await (await response).json();
   expect(data.cards).toHaveLength(50);
-  expect(data.cards.every((card: { study_priority: string }) => card.study_priority === 'CORE')).toBe(true);
+  expect(data.cards.every((card: { score: number }) => card.score >= 47)).toBe(true);
   await expect(page.getByRole('progressbar', { name: 'Kort i kapitlet' })).toHaveAttribute('aria-valuemax', '50');
 });
 
@@ -122,6 +121,63 @@ test('practice chapter, automatic feedback and persisted FSRS review', async ({ 
   await page.reload();
   await expect(page.getByRole('button', { name: 'Starta övningen' })).toBeVisible();
   expect(await page.evaluate(() => Object.keys(localStorage).filter(x => x.includes('practice')))).toEqual([]);
+});
+
+test('card settings save retention only for the signed-in account', async ({ page, context, account, otherAccount }) => {
+  const session = (value: string) => context.addCookies([
+    { name: 'homebrew_session', value, url: 'http://127.0.0.1:18745' }
+  ]);
+  await session(account.token);
+  await page.goto('/#/practice');
+  await expect(page.getByRole('slider')).toHaveCount(0);
+  await page.getByRole('link', { name: 'Kortinställningar' }).press('Enter');
+  const slider = page.getByRole('slider', { name: /FSRS/ });
+  await expect(slider).toHaveValue('90');
+  await slider.press('ArrowRight');
+  await page.getByRole('button', { name: 'Spara inställning' }).press('Enter');
+  await expect(page.getByRole('status')).toHaveText('Inställningen har sparats.');
+  await page.reload();
+  await expect(slider).toHaveValue('91');
+  await session(otherAccount.token);
+  await page.reload();
+  await expect(slider).toHaveValue('90');
+  await context.clearCookies();
+  await page.reload();
+  await expect(page.getByText('Logga in för att ändra dina kortinställningar.')).toBeVisible();
+  await expect(slider).toHaveCount(0);
+});
+
+test('chapter sliders preview counts, save per account and restore the default', async ({ page, context, account, otherAccount }) => {
+  const session = (value: string) => context.addCookies([
+    { name: 'homebrew_session', value, url: 'http://127.0.0.1:18745' }
+  ]);
+  await session(account.token);
+  await page.goto('/#/practice/settings');
+  const section = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Poänggräns per kapitel' }) });
+  await expect(section.getByRole('slider')).toHaveCount(12);
+  const slider = section.getByRole('slider', { name: /^12\./ });
+  await expect(slider).toHaveAttribute('aria-valuetext', '47 poäng · 50 kort');
+  await slider.press('ArrowLeft');
+  await expect(slider).toHaveAttribute('aria-valuetext', '46 poäng · 57 kort');
+  await expect(slider).toHaveAccessibleDescription('Standard: 47 poäng · 50 kort');
+  const save = page.getByRole('button', { name: 'Spara inställning' });
+  await save.press('Enter');
+  await expect(page.getByRole('status')).toHaveText('Inställningen har sparats.');
+  await page.getByRole('link', { name: 'Alla kapitel' }).press('Enter');
+  await expect(page.locator('.practice-chapter').last()).toContainText('57 kort att öva');
+  await session(otherAccount.token);
+  await page.goto('/#/practice/settings');
+  await page.reload();
+  await expect(slider).toHaveValue('47');
+  await session(account.token);
+  await page.reload();
+  await expect(slider).toHaveValue('46');
+  await section.getByRole('button', { name: 'Återställ' }).last().press('Enter');
+  await expect(slider).toHaveValue('47');
+  await save.press('Enter');
+  await expect(page.getByRole('status')).toHaveText('Inställningen har sparats.');
+  await page.reload();
+  await expect(slider).toHaveValue('47');
 });
 
 test('guest practice asks for login without changing account data', async ({ page }) => {

@@ -43,13 +43,10 @@ of `data/homebrew/`; rebuild the image after updating that collection.
 
 The flashcard catalog is loaded from canonical YAML at
 `data/homebrew/cards/hb-c01.yaml` through `hb-c12.yaml` (1,034 stored cards).
-The app exposes only the **655 CORE cards**. The 379 EXTENDED cards are retained
-in the source for future use, with no app option to study them yet. Counts,
-catalogs, new/due queues and extra-practice candidates all use the same CORE-only
-loader; direct answer checks, translations and reviews also require a CORE card.
-Existing FSRS state and events for hidden cards are preserved without migration.
-Chapter cutoffs and the applied Chapter 12 reassessment are documented in
-`data/homebrew/cards/README.md` and `data/homebrew/study-priorities.yaml`.
+The app shows cards whose numeric score meets the user’s chapter minimum. The defaults in
+`data/homebrew/visibility-thresholds.yaml` currently select 655 cards. The catalog,
+new/due queues, extra practice, translations, answer checks and reviews use the
+same visible set. Saved history for cards below the minimum is retained.
 Each card has a permanent ID. Derived TXT files remain Anki/Kahoot exports;
 the web backend reads YAML directly. See `data/homebrew/cards/README.md`.
 
@@ -59,23 +56,25 @@ the web backend reads YAML directly. See `data/homebrew/cards/README.md`.
 - `POST /api/practice/chapters/{chapter_id}/cards/{card_id}/check` accepts
   `{"option": 0}` (zero-based) and returns correctness and the correct index.
 
-These catalog endpoints are stateless; authenticated scheduling and personal
-history use the FSRS endpoints below. Card IDs come from YAML, so priority or
+Guests use the default thresholds; authenticated scheduling and personal
+history use the FSRS endpoints below. Card IDs come from YAML, so threshold or
 wording changes do not reset FSRS history.
 
 ## FSRS practice API (implementation)
 
 Practice data is isolated by the existing login cookie and saved in the named
-SQLite volume, never in browser storage. Existing v1 databases receive an
+SQLite volume, never in browser storage. Version 1 databases receive an
 **additive** v2 schema update on startup: the new `practice_preferences`,
 `practice_cards` and `practice_events` tables do not modify legacy users,
 sessions, bookmarks, completed sections or reader settings. Back up the volume
-before upgrading a production deployment.
+before upgrading a production deployment. Schema v3 adds per-user chapter threshold overrides.
 
 - `GET /api/practice/overview`: twelve chapter totals, due/new counts, retention.
 - `GET /api/practice/chapters/{chapter}/queue`: currently new and due cards.
 - `GET /api/practice/settings`, `PATCH /api/practice/settings`: user retention
-  (0.70–0.99, default 0.90; future scheduling only).
+  (0.70–0.99) and chapter score thresholds. GET lists defaults, effective minima and
+  visible card counts indexed by score (0–61). PATCH accepts changed chapter IDs in
+  `thresholds`. Saving the default removes the override.
 - `POST /api/practice/chapters/{chapter}/review`: atomically commit an answer,
   final FSRS grade and append-only statistics with an idempotent `event_id`.
 - `POST /api/practice/chapters/{chapter}/extra`: preview early reviews using a

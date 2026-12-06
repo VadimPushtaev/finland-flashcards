@@ -99,7 +99,6 @@ export function Practice({ chapterId, username, openLogin }: {
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [retention, setRetention] = useState(0.9);
   const [extraThreshold, setExtraThreshold] = useState(0.9);
   const [extra, setExtra] = useState<Extra | null>(null);
   const [extraOpen, setExtraOpen] = useState(false);
@@ -130,7 +129,7 @@ export function Practice({ chapterId, username, openLogin }: {
     setLoading(true);
     call<Overview>('/api/practice/overview', 'GET', undefined, username).then(result => {
       if (!active) return;
-      setOverview(result); setRetention(result.desired_retention);
+      setOverview(result);
       setExtraThreshold(result.desired_retention);
     }).catch(e => { if (active) setError((e as Error).message); })
       .finally(() => { if (active) setLoading(false); });
@@ -226,16 +225,6 @@ export function Practice({ chapterId, username, openLogin }: {
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
   });
-  const saveRetention = async () => {
-    if (!username || busy) return;
-    setBusy(true); setError('');
-    try {
-      await call('/api/practice/settings', 'PATCH', { desired_retention: retention }, username);
-      setOverview(old => old ? { ...old, desired_retention: retention } : old);
-      setExtraThreshold(retention);
-    } catch (e) { setError((e as Error).message); }
-    finally { setBusy(false); }
-  };
   const startExtra = (cards: Card[]) => {
     const sorted = shuffled(cards);
     setQueue(sorted.slice(1)); setExtraOpen(false); setExtra(null);
@@ -302,17 +291,7 @@ export function Practice({ chapterId, username, openLogin }: {
     {error && <div className="alert alert-danger" role="alert">{error}</div>}
     {loading ? <div role="status">Hämtar kort…</div> : !chapterId ? <>
       <p className="page-intro">Välj ett kapitel. Alla nya och aktuella kort ingår, utan dagliga gränser.</p>
-      <section className="card practice-settings"><div className="card-body">
-        <h2>Önskad minnesnivå</h2>
-        <label htmlFor="retention">FSRS: {Math.round(retention * 100)}%</label>
-        <input id="retention" type="range" min="70" max="99" step="1"
-          value={Math.round(retention * 100)}
-          onChange={e => setRetention(Number(e.target.value) / 100)} />
-        <p className="small text-muted">Högre nivå ger tätare repetitioner. Ändringen gäller framtida svar.</p>
-        <button className="btn btn-outline-primary" disabled={busy ||
-          retention === overview?.desired_retention} onClick={() => void saveRetention()}>
-          Spara inställning</button>
-      </div></section>
+      <a className="btn btn-outline-primary" href="#/practice/settings">Kortinställningar</a>
       <p className="practice-priority-hint small mt-4 mb-0">Börja med kapitel märkta ”Repetera först”,
         fortsätt sedan med nya kort. ”Klart för nu” betyder att inga kort väntar just nu.</p>
       <div className="row g-3 mt-1">{overview?.chapters.map(c => <div className="col-sm-6 col-xl-4" key={c.id}>
@@ -416,5 +395,107 @@ export function Practice({ chapterId, username, openLogin }: {
         </> : <p>Letar efter extra kort…</p>}
       </div>}
     </div></section>}
+  </div>;
+}
+
+
+type ChapterSetting = { id: string; title: string; default: number; minimum: number; counts: number[] };
+type PracticeSettings = { desired_retention: number; chapters: ChapterSetting[] };
+
+export function CardSettings({ username, openLogin }: {
+  username: string | null; openLogin: () => void;
+}) {
+  const [saved, setSaved] = useState<PracticeSettings | null>(null);
+  const [edits, setEdits] = useState<Record<string, number>>({});
+  const [retention, setRetention] = useState(0.9);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const [message, setMessage] = useState('');
+
+  useEffect(() => {
+    if (!username) return;
+    let active = true;
+    call<PracticeSettings>('/api/practice/settings', 'GET', undefined, username)
+      .then(settings => {
+        if (active) { setSaved(settings); setRetention(settings.desired_retention); }
+      })
+      .catch(e => { if (active) setError((e as Error).message); });
+    return () => { active = false; };
+  }, [username]);
+
+  function setMinimum(chapter: ChapterSetting, minimum: number) {
+    setEdits(previous => {
+      const next = { ...previous };
+      if (minimum === chapter.minimum) delete next[chapter.id];
+      else next[chapter.id] = minimum;
+      return next;
+    });
+    setMessage('');
+  }
+
+  async function save() {
+    if (!username || saving || saved === null) return;
+    setSaving(true);
+    setError('');
+    try {
+      const changes = retention === saved.desired_retention ? {} : { desired_retention: retention };
+      const result = await call<PracticeSettings>('/api/practice/settings', 'PATCH',
+        { ...changes, thresholds: edits }, username);
+      setSaved(result);
+      setRetention(result.desired_retention);
+      setEdits({});
+      setMessage('Inställningen har sparats.');
+    } catch (e) { setError((e as Error).message); }
+    finally { setSaving(false); }
+  }
+
+  return <div className="page practice-page">
+    <a className="practice-back" href="#/practice">← Alla kapitel</a>
+    <h1>Kortinställningar</h1>
+    {error && <div className="alert alert-danger" role="alert">{error}</div>}
+    {!username ? <>
+      <p>Logga in för att ändra dina kortinställningar.</p>
+      <button className="btn btn-primary" onClick={openLogin}>Logga in</button>
+    </> : saved === null ? (!error && <p role="status">Hämtar inställningar…</p>) :
+      <>
+      <section className="card practice-settings"><div className="card-body">
+        <h2>Önskad minnesnivå</h2>
+        <label htmlFor="retention">FSRS: {Math.round(retention * 100)}%</label>
+        <input id="retention" type="range" min="70" max="99" step="1"
+          value={Math.round(retention * 100)}
+          disabled={saving} aria-valuetext={Math.round(retention * 100) + "%"}
+          onChange={e => { setRetention(Number(e.target.value) / 100); setMessage(''); }} />
+        <p className="small text-muted">Högre nivå ger tätare repetitioner. Ändringen gäller framtida svar.</p>
+      </div></section>
+      <section className="card practice-settings mt-3"><div className="card-body">
+        <h2>Poänggräns per kapitel</h2>
+        <p className="small text-muted">Kort med minst den valda poängen ingår i din övning.</p>
+        {saved.chapters.map((chapter, index) => {
+          const value = edits[chapter.id] ?? chapter.minimum;
+          const label = value + ' poäng · ' + chapter.counts[value] + ' kort';
+          return <div key={chapter.id} className="border-top py-3">
+            <label htmlFor={chapter.id} className="fw-semibold">{index + 1}. {chapter.title}</label>
+            <div className="small mt-1">{label}</div>
+            <input id={chapter.id} type="range" min="0" max={chapter.counts.length - 1} step="1"
+              list={chapter.id + '-default'} value={value} aria-valuetext={label} disabled={saving}
+              aria-describedby={chapter.id + '-description'}
+              onChange={event => setMinimum(chapter, Number(event.target.value))} />
+            <datalist id={chapter.id + '-default'}><option value={chapter.default} /></datalist>
+            <div className="d-flex align-items-center justify-content-between gap-2">
+              <small id={chapter.id + '-description'}>Standard: {chapter.default} poäng · {chapter.counts[chapter.default]} kort</small>
+              <button className="btn btn-sm btn-link" disabled={saving || value === chapter.default}
+                onClick={() => setMinimum(chapter, chapter.default)}>Återställ</button>
+            </div>
+          </div>;
+        })}
+      </div></section>
+      <div className="mt-3">
+        <button className="btn btn-primary" disabled={saving ||
+          (retention === saved.desired_retention && Object.keys(edits).length === 0)} onClick={() => void save()}>
+          {saving ? 'Sparar…' : 'Spara inställning'}</button>
+        <span className="ms-2 small" role="status">{message}</span>
+      </div>
+      </>
+    }
   </div>;
 }
