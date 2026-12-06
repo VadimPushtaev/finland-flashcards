@@ -168,10 +168,13 @@ test('chapter sliders preview counts, save per account and restore the default',
     expect(row.contentRight).toBeLessThanOrEqual(row.rowRight + 1);
     if (index) expect(row.top - rows[index - 1].top).toBeLessThan(64);
   }
+  const counts = section.locator('.threshold-value');
+  await expect(counts.first()).toHaveText('41 p · 44 av 44 kort');
   const slider = section.getByRole('slider', { name: /^12\./ });
-  await expect(slider).toHaveAttribute('aria-valuetext', '47 poäng · 50 kort');
+  await expect(slider).toHaveAttribute('aria-valuetext', '47 poäng · 50 av 103 kort');
   await slider.press('ArrowLeft');
-  await expect(slider).toHaveAttribute('aria-valuetext', '46 poäng · 57 kort');
+  await expect(counts.last()).toHaveText('46 p · 57 av 103 kort');
+  await expect(slider).toHaveAttribute('aria-valuetext', '46 poäng · 57 av 103 kort');
   await expect(slider).toHaveAccessibleDescription('Standard: 47 poäng · 50 kort');
   const save = page.getByRole('button', { name: 'Spara inställning' });
   await save.press('Enter');

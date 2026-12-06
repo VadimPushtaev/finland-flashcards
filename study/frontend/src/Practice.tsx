@@ -472,15 +472,15 @@ export function CardSettings({ username, openLogin }: {
         <p className="small text-muted">Kort med minst den valda poängen ingår i din övning.</p>
         {saved.chapters.map((chapter, index) => {
           const value = edits[chapter.id] ?? chapter.minimum;
-          const label = value + ' poäng · ' + chapter.counts[value] + ' kort';
+          const cardCount = `${chapter.counts[value]} av ${chapter.counts[0]} kort`;
           return <div key={chapter.id} className="threshold-row">
             <label htmlFor={chapter.id} title={chapter.title}>{index + 1}. {chapter.title}</label>
             <input id={chapter.id} type="range" min="0" max={chapter.counts.length - 1} step="1"
-              list={chapter.id + '-default'} value={value} aria-valuetext={label} disabled={saving}
+              list={chapter.id + '-default'} value={value} aria-valuetext={value + ' poäng · ' + cardCount} disabled={saving}
               aria-describedby={chapter.id + '-description'}
               onChange={event => setMinimum(chapter, Number(event.target.value))} />
             <datalist id={chapter.id + '-default'}><option value={chapter.default} /></datalist>
-            <span className="threshold-value">{value} p · {chapter.counts[value]} kort</span>
+            <span className="threshold-value">{value} p · {cardCount}</span>
             <button type="button" className="threshold-default" disabled={saving || value === chapter.default}
               aria-label={'Återställ kapitel ' + (index + 1) + ' till standard'}
               title={'Återställ till ' + chapter.default + ' poäng'}
