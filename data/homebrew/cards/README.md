@@ -11,11 +11,11 @@ for a completely different question.
 ## Visibility in practice
 
 Each card stores its primary sentence's numeric `score` (0–60). The study app
-includes a card when its score meets or exceeds the chapter minimum in
+includes a card when its score meets or exceeds the user’s chapter minimum. The defaults are in
 `../visibility-thresholds.yaml`. The catalog, practice queues and answer checks
 use the same selection. Anki and Kahoot export all 1,034 cards.
 
-| Chapter | Minimum score | Visible cards | Below threshold |
+| Chapter | Default minimum | Visible by default | Below default |
 | --- | ---: | ---: | ---: |
 | 1 | 41 | 44 | 0 |
 | 2 | 41 | 57 | 0 |
@@ -30,7 +30,8 @@ use the same selection. Anki and Kahoot export all 1,034 cards.
 | 11 | 60 | 42 | 86 |
 | 12 | 47 | 50 | 53 |
 
-Edit the threshold file to change visibility on the next app start. After changing
+Users can save a personal minimum for each chapter in Kortinställningar. Resetting
+a chapter makes it follow the configured default again. After changing
 assessments, run `poetry run python card_creator/homebrew/sync_scores.py` to refresh
 card scores from their primary sentences. Existing FSRS history is keyed by card ID.
 

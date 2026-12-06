@@ -97,11 +97,9 @@ class CardParserTests(unittest.TestCase):
             thresholds = dict.fromkeys(CHAPTER_IDS, 41)
             path = data / 'visibility-thresholds.yaml'
             with patch('app.flashcards.CARDS_DIR', directory):
-                self.addCleanup(load_chapter.cache_clear)
                 for minimum, count in [(42, 0), (41, 1), (0, 1), (61, 0)]:
                     thresholds['hb-c01'] = minimum
                     path.write_text(encode(thresholds))
-                    load_chapter.cache_clear()
                     self.assertEqual(len(load_chapter('hb-c01')), count)
                 for invalid in [True, -1, 62, '41']:
                     path.write_text(encode({**thresholds, 'hb-c01': invalid}))
@@ -142,12 +140,9 @@ class CardApiTests(unittest.TestCase):
 
     def test_missing_yaml_returns_service_error(self):
         with tempfile.TemporaryDirectory() as root, patch('app.flashcards.CARDS_DIR', Path(root)):
-            load_chapter.cache_clear()
-            try:
-                with TestClient(app) as client:
-                    self.assertEqual(client.get('/api/practice/chapters/hb-c01/cards').status_code, 503)
-            finally:
-                load_chapter.cache_clear()
+            with TestClient(app) as client:
+                self.assertEqual(client.get('/api/practice/chapters/hb-c01/cards').status_code, 503)
+
 
 
 if __name__ == '__main__':

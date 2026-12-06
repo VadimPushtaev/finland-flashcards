@@ -147,6 +147,39 @@ test('card settings save retention only for the signed-in account', async ({ pag
   await expect(slider).toHaveCount(0);
 });
 
+test('chapter sliders preview counts, save per account and restore the default', async ({ page, context, account, otherAccount }) => {
+  const session = (value: string) => context.addCookies([
+    { name: 'homebrew_session', value, url: 'http://127.0.0.1:18745' }
+  ]);
+  await session(account.token);
+  await page.goto('/#/practice/settings');
+  const section = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Poänggräns per kapitel' }) });
+  await expect(section.getByRole('slider')).toHaveCount(12);
+  const slider = section.getByRole('slider', { name: /^12\./ });
+  await expect(slider).toHaveAttribute('aria-valuetext', '47 poäng · 50 kort');
+  await slider.press('ArrowLeft');
+  await expect(slider).toHaveAttribute('aria-valuetext', '46 poäng · 57 kort');
+  await expect(slider).toHaveAccessibleDescription('Standard: 47 poäng · 50 kort');
+  const save = page.getByRole('button', { name: 'Spara inställning' });
+  await save.press('Enter');
+  await expect(page.getByRole('status')).toHaveText('Inställningen har sparats.');
+  await page.getByRole('link', { name: 'Alla kapitel' }).press('Enter');
+  await expect(page.locator('.practice-chapter').last()).toContainText('57 kort att öva');
+  await session(otherAccount.token);
+  await page.goto('/#/practice/settings');
+  await page.reload();
+  await expect(slider).toHaveValue('47');
+  await session(account.token);
+  await page.reload();
+  await expect(slider).toHaveValue('46');
+  await section.getByRole('button', { name: 'Återställ' }).last().press('Enter');
+  await expect(slider).toHaveValue('47');
+  await save.press('Enter');
+  await expect(page.getByRole('status')).toHaveText('Inställningen har sparats.');
+  await page.reload();
+  await expect(slider).toHaveValue('47');
+});
+
 test('guest practice asks for login without changing account data', async ({ page }) => {
   await page.goto('/#/practice');
   await expect(page.getByRole('button', { name: 'Logga in', exact: true }).last()).toBeVisible();
