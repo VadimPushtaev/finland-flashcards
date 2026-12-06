@@ -123,6 +123,30 @@ test('practice chapter, automatic feedback and persisted FSRS review', async ({ 
   expect(await page.evaluate(() => Object.keys(localStorage).filter(x => x.includes('practice')))).toEqual([]);
 });
 
+test('card settings save retention only for the signed-in account', async ({ page, context, account, otherAccount }) => {
+  const session = (value: string) => context.addCookies([
+    { name: 'homebrew_session', value, url: 'http://127.0.0.1:18745' }
+  ]);
+  await session(account.token);
+  await page.goto('/#/practice');
+  await expect(page.getByRole('slider')).toHaveCount(0);
+  await page.getByRole('link', { name: 'Kortinställningar' }).press('Enter');
+  const slider = page.getByRole('slider', { name: /FSRS/ });
+  await expect(slider).toHaveValue('90');
+  await slider.press('ArrowRight');
+  await page.getByRole('button', { name: 'Spara inställning' }).press('Enter');
+  await expect(page.getByRole('status')).toHaveText('Inställningen har sparats.');
+  await page.reload();
+  await expect(slider).toHaveValue('91');
+  await session(otherAccount.token);
+  await page.reload();
+  await expect(slider).toHaveValue('90');
+  await context.clearCookies();
+  await page.reload();
+  await expect(page.getByText('Logga in för att ändra dina kortinställningar.')).toBeVisible();
+  await expect(slider).toHaveCount(0);
+});
+
 test('guest practice asks for login without changing account data', async ({ page }) => {
   await page.goto('/#/practice');
   await expect(page.getByRole('button', { name: 'Logga in', exact: true }).last()).toBeVisible();

@@ -99,7 +99,6 @@ export function Practice({ chapterId, username, openLogin }: {
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [retention, setRetention] = useState(0.9);
   const [extraThreshold, setExtraThreshold] = useState(0.9);
   const [extra, setExtra] = useState<Extra | null>(null);
   const [extraOpen, setExtraOpen] = useState(false);
@@ -130,7 +129,7 @@ export function Practice({ chapterId, username, openLogin }: {
     setLoading(true);
     call<Overview>('/api/practice/overview', 'GET', undefined, username).then(result => {
       if (!active) return;
-      setOverview(result); setRetention(result.desired_retention);
+      setOverview(result);
       setExtraThreshold(result.desired_retention);
     }).catch(e => { if (active) setError((e as Error).message); })
       .finally(() => { if (active) setLoading(false); });
@@ -226,16 +225,6 @@ export function Practice({ chapterId, username, openLogin }: {
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
   });
-  const saveRetention = async () => {
-    if (!username || busy) return;
-    setBusy(true); setError('');
-    try {
-      await call('/api/practice/settings', 'PATCH', { desired_retention: retention }, username);
-      setOverview(old => old ? { ...old, desired_retention: retention } : old);
-      setExtraThreshold(retention);
-    } catch (e) { setError((e as Error).message); }
-    finally { setBusy(false); }
-  };
   const startExtra = (cards: Card[]) => {
     const sorted = shuffled(cards);
     setQueue(sorted.slice(1)); setExtraOpen(false); setExtra(null);
@@ -302,17 +291,7 @@ export function Practice({ chapterId, username, openLogin }: {
     {error && <div className="alert alert-danger" role="alert">{error}</div>}
     {loading ? <div role="status">Hämtar kort…</div> : !chapterId ? <>
       <p className="page-intro">Välj ett kapitel. Alla nya och aktuella kort ingår, utan dagliga gränser.</p>
-      <section className="card practice-settings"><div className="card-body">
-        <h2>Önskad minnesnivå</h2>
-        <label htmlFor="retention">FSRS: {Math.round(retention * 100)}%</label>
-        <input id="retention" type="range" min="70" max="99" step="1"
-          value={Math.round(retention * 100)}
-          onChange={e => setRetention(Number(e.target.value) / 100)} />
-        <p className="small text-muted">Högre nivå ger tätare repetitioner. Ändringen gäller framtida svar.</p>
-        <button className="btn btn-outline-primary" disabled={busy ||
-          retention === overview?.desired_retention} onClick={() => void saveRetention()}>
-          Spara inställning</button>
-      </div></section>
+      <a className="btn btn-outline-primary" href="#/practice/settings">Kortinställningar</a>
       <p className="practice-priority-hint small mt-4 mb-0">Börja med kapitel märkta ”Repetera först”,
         fortsätt sedan med nya kort. ”Klart för nu” betyder att inga kort väntar just nu.</p>
       <div className="row g-3 mt-1">{overview?.chapters.map(c => <div className="col-sm-6 col-xl-4" key={c.id}>
@@ -416,5 +395,63 @@ export function Practice({ chapterId, username, openLogin }: {
         </> : <p>Letar efter extra kort…</p>}
       </div>}
     </div></section>}
+  </div>;
+}
+
+
+export function CardSettings({ username, openLogin }: {
+  username: string | null; openLogin: () => void;
+}) {
+  const [saved, setSaved] = useState<number | null>(null);
+  const [retention, setRetention] = useState(0.9);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const [message, setMessage] = useState('');
+
+  useEffect(() => {
+    if (!username) return;
+    let active = true;
+    call<{ desired_retention: number }>('/api/practice/settings', 'GET', undefined, username)
+      .then(({ desired_retention }) => {
+        if (active) { setSaved(desired_retention); setRetention(desired_retention); }
+      })
+      .catch(e => { if (active) setError((e as Error).message); });
+    return () => { active = false; };
+  }, [username]);
+
+  async function save() {
+    if (!username || saving || saved === null) return;
+    setSaving(true);
+    setError('');
+    try {
+      const result = await call<{ desired_retention: number }>('/api/practice/settings', 'PATCH',
+        { desired_retention: retention }, username);
+      setSaved(result.desired_retention);
+      setMessage('Inställningen har sparats.');
+    } catch (e) { setError((e as Error).message); }
+    finally { setSaving(false); }
+  }
+
+  return <div className="page practice-page">
+    <a className="practice-back" href="#/practice">← Alla kapitel</a>
+    <h1>Kortinställningar</h1>
+    {error && <div className="alert alert-danger" role="alert">{error}</div>}
+    {!username ? <>
+      <p>Logga in för att ändra dina kortinställningar.</p>
+      <button className="btn btn-primary" onClick={openLogin}>Logga in</button>
+    </> : saved === null ? (!error && <p role="status">Hämtar inställningar…</p>) :
+      <section className="card practice-settings"><div className="card-body">
+        <h2>Önskad minnesnivå</h2>
+        <label htmlFor="retention">FSRS: {Math.round(retention * 100)}%</label>
+        <input id="retention" type="range" min="70" max="99" step="1"
+          value={Math.round(retention * 100)}
+          disabled={saving} aria-valuetext={Math.round(retention * 100) + "%"}
+          onChange={e => { setRetention(Number(e.target.value) / 100); setMessage(''); }} />
+        <p className="small text-muted">Högre nivå ger tätare repetitioner. Ändringen gäller framtida svar.</p>
+        <button className="btn btn-outline-primary" disabled={saving || retention === saved} onClick={() => void save()}>
+          {saving ? 'Sparar…' : 'Spara inställning'}</button>
+        <span className="ms-2 small" role="status">{message}</span>
+      </div></section>
+    }
   </div>;
 }
