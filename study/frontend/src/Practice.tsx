@@ -87,6 +87,8 @@ export function Practice({ chapterId, username, openLogin }: {
   const [overview, setOverview] = useState<Overview | null>(null);
   const [queue, setQueue] = useState<Card[]>([]);
   const [current, setCurrent] = useState<Card | null>(null);
+  // Display positions map to the original indices used by translations, checks and reviews.
+  const [optionOrder, setOptionOrder] = useState<number[]>([]);
   const [started, setStarted] = useState(false);
   const [completed, setCompleted] = useState<string[]>([]);
   const [choice, setChoice] = useState<number | null>(null);
@@ -159,6 +161,7 @@ export function Practice({ chapterId, username, openLogin }: {
   }, [extraOpen, chapterId, extraThreshold, username, completed.length]);
 
   const show = (card: Card, reason: string) => {
+    setOptionOrder(shuffled(card.options.map((_, index) => index)));
     setShowAllAnswers(false); setCurrent(card); setKind(reason); setFeedback(null); setChoice(null);
     setHint(false); setGrade(3); setEventId(crypto.randomUUID().replaceAll('-', ''));
   };
@@ -219,7 +222,7 @@ export function Practice({ chapterId, username, openLogin }: {
       if (event.repeat || busy) return;
       if (number !== null) {
         if (feedback) setGrade(number);
-        else if (choice === null) void answer(number - 1);
+        else if (choice === null) void answer(optionOrder[number - 1]);
       } else void next();
     };
     document.addEventListener('keydown', onKeyDown);
@@ -254,7 +257,7 @@ export function Practice({ chapterId, username, openLogin }: {
   const feedbackNotice = feedback && <div className={'practice-feedback ' +
     (feedback.correct ? 'is-correct' : 'is-wrong')} role="status">
     {feedback.correct ? 'Rätt svar!' :
-      'Inte riktigt. Rätt svar: ' + String.fromCharCode(65 + feedback.correct_option)}
+      'Inte riktigt. Rätt svar: ' + String.fromCharCode(65 + optionOrder.indexOf(feedback.correct_option))}
     <button className="btn practice-show-answers" aria-expanded={showAllAnswers}
       aria-controls="practice-answer-options" onClick={() => setShowAllAnswers(value => !value)}>
       {showAllAnswers ? 'Visa färre svar' : 'Visa alla svar'}</button>
@@ -306,17 +309,17 @@ export function Practice({ chapterId, username, openLogin }: {
       <article className="card practice-question"><div className="card-body">
         <div ref={cardViewport} className={"practice-card-viewport" + (showAllAnswers ? " show-all-answers" : "")}><div className="practice-card-content"><div className="eyebrow">{current.topic}</div>
         <h2 lang="sv">{translated(current.id + ':q', current.question)}</h2>
-        <div className="practice-options" id="practice-answer-options">{current.options.map((option, i) => {
+        <div className="practice-options" id="practice-answer-options">{optionOrder.map((i, position) => {
           const cls = feedback && i === feedback.correct_option ? 'is-correct' :
             feedback && choice === i ? 'is-wrong' : '';
           return <div key={i} className={'practice-option ' + cls + (feedback && !showAllAnswers && choice !== i && feedback.correct_option !== i ? ' result-hidden' : '')}>
-            <span className="practice-option-letter" aria-hidden="true">{String.fromCharCode(65 + i)}</span>
-            <div className="practice-option-text" id={`answer-${i}`} lang="sv">
-              {translated(current.id + ':a' + i, option)}</div>
+            <span className="practice-option-letter" aria-hidden="true">{String.fromCharCode(65 + position)}</span>
+            <div className="practice-option-text" id={`answer-${position}`} lang="sv">
+              {translated(current.id + ':a' + i, current.options[i])}</div>
             <button className="btn practice-answer" disabled={choice !== null} aria-pressed={choice === i}
-              aria-label={`Välj svar ${String.fromCharCode(65 + i)}`} aria-describedby={`answer-${i}`}
-              aria-keyshortcuts={String(i + 1)}
-              title={`Välj svar ${String.fromCharCode(65 + i)} (${i + 1})`} onClick={() => void answer(i)}>
+              aria-label={`Välj svar ${String.fromCharCode(65 + position)}`} aria-describedby={`answer-${position}`}
+              aria-keyshortcuts={String(position + 1)}
+              title={`Välj svar ${String.fromCharCode(65 + position)} (${position + 1})`} onClick={() => void answer(i)}>
               <i className={'bi ' + (feedback && i === feedback.correct_option ? 'bi-check-lg' :
                 feedback && choice === i ? 'bi-x-lg' : 'bi-arrow-right')} aria-hidden="true" />
             </button>

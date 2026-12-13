@@ -1,5 +1,10 @@
 import { test, expect } from './account.fixture';
 
+// Keep answer positions fixed for the viewport and screenshot fixtures.
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => { Math.random = () => 0.99; });
+});
+
 test.skip(({ isMobile }) => isMobile, 'Desktop layout; mobile has its own unchanged practice view.');
 
 for (const viewport of [
@@ -31,7 +36,7 @@ for (const viewport of [
         .evaluate(el => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(20);
       for (const answer of await page.locator('.practice-answer').all()) {
         // Very short windows may scroll the question, but never the result footer.
-        if (viewport.height < 600) await answer.scrollIntoViewIfNeeded();
+        if (viewport.height < 600) await answer.evaluate(el => el.scrollIntoView({ block: 'center' }));
         // Allow subpixel rounding at the scroll boundary.
         await expect(answer).toBeInViewport({ ratio: .99 });
         expect((await answer.boundingBox())!.width).toBeGreaterThanOrEqual(44);

@@ -20,6 +20,9 @@ test('practice shows only cards meeting the chapter threshold', async ({ page, c
 test('practice keyboard shortcuts choose answers, grades and save with Enter', async ({ page, context, account }) => {
   await context.addCookies([{ name: 'homebrew_session', value: account.token,
     url: 'http://127.0.0.1:18745' }]);
+  // Fisher-Yates with zero draws places original choices 1, 2, 3, 0 at A-D.
+  await page.addInitScript(() => { Math.random = () => 0; });
+  const order = [1, 2, 3, 0];
   await page.goto('/#/practice/hb-c01');
   await page.getByRole('button', { name: 'Starta övningen' }).click();
   const grades = ['Again', 'Hard', 'Good', 'Easy'];
@@ -27,7 +30,7 @@ test('practice keyboard shortcuts choose answers, grades and save with Enter', a
     await expect(page.locator('.practice-answer').first()).toBeEnabled();
     const checked = page.waitForRequest(request => request.url().endsWith('/check'));
     await page.keyboard.press(String(i + 1));
-    expect((await checked).postDataJSON()).toEqual({ option: i });
+    expect((await checked).postDataJSON()).toEqual({ option: order[i] });
     await expect(page.locator('.practice-feedback')).toBeVisible();
     // Every number now changes the grade, without submitting another answer.
     for (let grade = 0; grade < 4; grade++) {
@@ -40,7 +43,7 @@ test('practice keyboard shortcuts choose answers, grades and save with Enter', a
     await page.getByRole('button', { name: 'Hard', exact: true }).focus();
     const reviewed = page.waitForRequest(request => request.url().endsWith('/review'));
     await page.keyboard.press('Enter');
-    expect((await reviewed).postDataJSON()).toMatchObject({ option: i, grade: i + 1 });
+    expect((await reviewed).postDataJSON()).toMatchObject({ option: order[i], grade: i + 1 });
     await expect(page.locator('.practice-feedback')).toHaveCount(0);
   }
 });
@@ -264,7 +267,8 @@ test('card translations sit beside desktop cards or overlay the mobile bottom', 
   });
   await page.goto('/#/practice/hb-c01');
   await page.getByRole('button', { name: 'Starta övningen' }).click();
-  const word = page.locator('.practice-option').first().getByRole('button', { name: 'solen', exact: true });
+  const correct = page.locator('.practice-option').filter({ hasText: 'inte går ner' });
+  const word = correct.getByRole('button', { name: 'solen', exact: true });
   await word.click();
   const panel = page.locator('.translation-panel');
   await expect(panel).toContainText('солнце');
@@ -287,7 +291,7 @@ test('card translations sit beside desktop cards or overlay the mobile bottom', 
   await page.screenshot({ path: testInfo.outputPath('card-translation.png') });
   await page.getByRole('button', { name: 'Stäng översättningen' }).click();
   await expect(word).toBeFocused();
-  const choose = page.getByRole('button', { name: 'Välj svar A', exact: true });
+  const choose = correct.locator('.practice-answer');
   expect((await choose.boundingBox())!.width).toBeGreaterThanOrEqual(44);
   await choose.click();
   await expect(page.locator('.practice-feedback')).toContainText('Rätt svar!');
@@ -346,4 +350,40 @@ test('progress partitions chapter cards and keeps tiny-zone labels separate', as
   expect(labels[0].right).toBeLessThan(labels[1].left);
   expect(labels[1].right).toBeLessThan(labels[2].left);
   for (const label of labels) expect(label.scroll).toBeLessThanOrEqual(label.width);
+});
+
+test('shuffled retries preserve original answer indices in statistics', async ({ page, context, account }) => {
+  await context.addCookies([{ name: 'homebrew_session', value: account.token,
+    url: 'http://127.0.0.1:18745' }]);
+  const id = 'hb-c01-arstider-0002';
+  await page.route('**/api/practice/chapters/hb-c01/queue', async route => {
+    const response = await route.fetch();
+    const data = await response.json();
+    data.cards = data.cards.filter((card: { id: string }) => card.id === id);
+    await route.fulfill({ response, json: data });
+  });
+  await page.goto('/#/practice/hb-c01');
+  await page.evaluate(() => { Math.random = () => 0; });
+  await page.getByRole('button', { name: 'Starta övningen' }).click();
+  const options = page.locator('.practice-option');
+  await expect(options.first()).toContainText('inte går upp');
+  // Simulate Num Lock on. Playwright sends End for the physical Numpad1 key.
+  await page.locator('body').dispatchEvent('keydown', { key: '1', code: 'Numpad1', location: 3 });
+  await expect(page.locator('.practice-feedback')).toContainText('Rätt svar: D');
+  await expect(options.last()).toHaveClass(/is-correct/);
+  await page.evaluate(() => { Math.random = () => 0.99; });
+  await page.keyboard.press('Enter');
+  await expect(options.first()).toContainText('inte går ner');
+  await page.getByRole('button', { name: 'Välj svar A', exact: true }).click();
+  await expect(page.locator('.practice-feedback')).toContainText('Rätt svar!');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.practice-finished')).toBeVisible();
+  const stats = await context.request.get('/api/practice/cards/' + id + '/stats');
+  expect(await stats.json()).toMatchObject({
+    total: 2, correct: 1, incorrect: 1,
+    events: [
+      { kind: 'retry', option: 0, correct_option: 0, correct: 1, final_grade: 3 },
+      { kind: 'normal', option: 1, correct_option: 0, correct: 0, final_grade: 1 },
+    ],
+  });
 });
